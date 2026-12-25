@@ -24,8 +24,9 @@ def parse(body):
         m = re.fullmatch(r"\s*(language|size|duration)\s*:\s*(.*?)\s*", line, re.I)
         if m:
             settings[m.group(1).lower()] = m.group(2)
-    if settings["language"].lower() != "bn":
-        raise ValueError("This production preset currently requires language: bn")
+    language = settings["language"].lower()
+    if language not in ("bn", "en"):
+        raise ValueError("language must be bn or en")
     if settings["size"] not in SIZES:
         raise ValueError("size must be 9:16, 16:9, or 1:1")
     duration = int(settings["duration"])
@@ -54,7 +55,7 @@ def parse(body):
     scenes = [s for s in scenes if s["end"] > s["start"] and (s["voice"] or s["overlay"])]
     if not scenes:
         raise ValueError("No scenes found. Add timed scenes with Voiceover and Overlay lines.")
-    return scenes, duration, settings["size"]
+    return scenes, duration, settings["size"], language
 
 def footage_query(scene):
     if scene["footage"]:
@@ -119,12 +120,19 @@ def get_commons_video(query, target):
     if target.stat().st_size < 10000:
         raise RuntimeError("Downloaded stock clip is unexpectedly small")
 
-async def make_voice(text, output):
-    # Microsoft Edge neural voice: Bengali (Bangladesh), female.
-    communicate = edge_tts.Communicate(text, "bn-BD-NabanitaNeural", rate="+0%", volume="+0%")
+async def make_voice(text, output, language):
+    # Microsoft Edge neural voice: Bengali (Bangladesh) or English (US), female.
+    voice = "en-US-JennyNeural" if language == "en" else "bn-BD-NabanitaNeural"
+    communicate = edge_tts.Communicate(text, voice, rate="+0%", volume="+0%")
     await communicate.save(str(output))
 
-def find_bengali_font():
+def find_overlay_font(language):
+    if language == "en":
+        found = subprocess.run(["bash", "-lc", "fc-match -f '%{file}' 'DejaVu Sans'"],
+                               capture_output=True, text=True, check=True).stdout.strip()
+        if found and Path(found).exists():
+            return found
+        raise RuntimeError("DejaVu Sans font not found.")
     paths = [
         "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
         "/usr/share/fonts/truetype/noto/NotoSansBengaliUI-Regular.ttf",
@@ -176,11 +184,11 @@ def create_background_music(path, duration):
             audio.writeframesraw(chunk)
 
 def render(body, output):
-    scenes, total, size = parse(body)
+    scenes, total, size, language = parse(body)
     width, height = SIZES[size]
     work = output.parent / "render-work"
     work.mkdir(parents=True, exist_ok=True)
-    font = find_bengali_font()
+    font = find_overlay_font(language)
     clips = []
 
     for i, scene in enumerate(scenes):
@@ -205,7 +213,7 @@ def render(body, output):
                 get_commons_video(query, stock)
         else:
             get_commons_video(query, stock)
-        asyncio.run(make_voice(scene["voice"] or scene["overlay"], voice))
+        asyncio.run(make_voice(scene["voice"] or scene["overlay"], voice, language))
         overlay_text = scene["overlay"] or scene["title"]
         overlay.write_text("\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
 
@@ -217,7 +225,7 @@ def render(body, output):
             title_motion = "x=(w-text_w)/2:y=h*0.70-text_h/2+if(lt(t\\,0.40)\\,(1-t/0.40)*28\\,0):alpha=min(1\\,t/0.30)"
         else:
             title_motion = "x=(w-text_w)/2+if(lt(t\\,0.50)\\,(1-t/0.50)*w*0.16\\,0):y=h*0.70-text_h/2:alpha=min(1\\,t/0.40)"
-        # Scale/crop real stock footage, animated title, and natural female Bangla narration.
+        # Scale/crop real stock footage, animated title, and natural female narration.
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},setsar=1,"
