@@ -1,4 +1,4 @@
-"""FFmpeg editor with voiceover/music mix, subtitle burn-in and logo overlay."""
+"""FFmpeg editor with speech-led mix, subtitles, logo and 1080p/4K export."""
 from pathlib import Path
 import subprocess
 
@@ -76,36 +76,33 @@ class VideoEditor:
         if self.subtitle:
             sub = self.subtitle.replace("\\", "/").replace(":", "\\:")
             filters.append("subtitles=" + sub)
-        video_chain = "[0:v]" + ",".join(filters) + "[vbase]"
-        graph = [video_chain]
+        graph = ["[0:v]" + ",".join(filters) + "[vbase]"]
         video_out = "[vbase]"
         if logo_idx is not None:
             graph.append(f"[{logo_idx}:v]scale={int(w*.18)}:-1[logo]")
             graph.append("[vbase][logo]overlay=W-w-(W*0.05):H-h-(H*0.04)[vout]")
             video_out = "[vout]"
 
-        audio_inputs = []
-        if voice_idx is not None:
-            graph.append(f"[{voice_idx}:a]aresample=48000,volume=1.0[voice]")
-            audio_inputs.append("[voice]")
-        if music_idx is not None:
-            graph.append(f"[{music_idx}:a]aresample=48000,volume=0.16[music]")
-            audio_inputs.append("[music]")
         audio_out = None
-        if len(audio_inputs) == 2:
-            graph.append("".join(audio_inputs) + "amix=inputs=2:duration=first:dropout_transition=2[aout]")
+        if voice_idx is not None and music_idx is not None:
+            graph.append(f"[{voice_idx}:a]aresample=48000,volume=1.0[voice]")
+            graph.append(f"[{music_idx}:a]aresample=48000,volume=0.22[music]")
+            graph.append("[music][voice]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=450[ducked]")
+            graph.append("[voice][ducked]amix=inputs=2:duration=first:dropout_transition=2[aout]")
             audio_out = "[aout]"
-        elif len(audio_inputs) == 1:
-            audio_out = audio_inputs[0]
+        elif voice_idx is not None:
+            graph.append(f"[{voice_idx}:a]aresample=48000[voice]")
+            audio_out = "[voice]"
+        elif music_idx is not None:
+            graph.append(f"[{music_idx}:a]aresample=48000,volume=0.20[music]")
+            audio_out = "[music]"
 
         if self.end is not None:
             cmd += ["-t", str(max(0.1, self.end - self.start))]
-        if graph:
-            cmd += ["-filter_complex", ";".join(graph)]
-        cmd += ["-map", video_out]
+        cmd += ["-filter_complex", ";".join(graph), "-map", video_out]
         if audio_out:
             cmd += ["-map", audio_out]
-        elif voice_idx is None and music_idx is None:
+        else:
             cmd += ["-map", "0:a?"]
         cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "19",
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
