@@ -8,7 +8,7 @@ A local-first toolkit for animated Reels, image motion graphics, optional Runway
 - Animated text and image-based videos (9:16, 16:9, 1:1).
 - Bangla/English Edge TTS voiceover.
 - Estimated timed subtitle chunks generated from narration duration.
-- Optional Pexels clip search, download and ordered montage (requires free Pexels API key).
+- Optional stock footage: Pexels and Pixabay API search/download; local Coverr and Mixkit clips.
 - FFmpeg finishing: crop, subtitle burn-in, logo overlay, narration/music mix and 1080p/4K output.
 - Existing ShohorFly sample renderers: `reel.py` and `render4k.py`.
 
@@ -39,14 +39,28 @@ python pipeline.py --script script.txt --language bn --music assets/music.mp3 --
 
 # Try Pexels stock montage (requires PEXELS_API_KEY)
 export PEXELS_API_KEY="your-key"
-python pipeline.py --script script.txt --stock --music assets/music.mp3
+python pipeline.py --script script.txt --stock --stock-provider pexels
+
+# Try Pixabay video search (requires PIXABAY_API_KEY)
+export PIXABAY_API_KEY="your-key"
+python pipeline.py --script script.txt --stock --stock-provider pixabay
+
+# Manually download Coverr/Mixkit MP4s into assets/stock/coverr/ or assets/stock/mixkit/
+python pipeline.py --script script.txt --stock --stock-provider coverr
+python pipeline.py --script script.txt --stock --stock-provider mixkit
 
 # Disable narration/captions
 python pipeline.py --script "A cinematic journey begins." --no-voice --no-captions
 ```
 
 ## Stock footage
-Set `PEXELS_API_KEY` in the environment. The montage searches for clips using each script sentence, downloads and assembles an ordered montage. Search results may not perfectly match the meaning; review clips and follow Pexels' license/API terms before commercial use.
+
+- **Pexels:** set `PEXELS_API_KEY`; uses the existing Pexels search/download adapter.
+- **Pixabay:** set `PIXABAY_API_KEY`; searches and downloads stock videos using the Pixabay video API.
+- **Coverr / Mixkit:** no public search API is assumed. Manually download clips from the official sites, review the current license, and place MP4 files in `assets/stock/coverr/` or `assets/stock/mixkit/`.
+- **local:** combines MP4 files from both local folders.
+
+Example: `python pipeline.py --script script.txt --stock --stock-provider pixabay`. Review selected footage and license terms before commercial use. If stock retrieval fails, the pipeline falls back to animated graphics.
 
 ## Audio and caption notes
 Narration is generated using Edge TTS and needs an internet connection. Captions use Edge TTS word-boundary events to align subtitle chunks to the generated narration (boundary quality can vary; this is not a separate forced-alignment model). When narration and music are both present, FFmpeg sidechain compression ducks music under speech.
