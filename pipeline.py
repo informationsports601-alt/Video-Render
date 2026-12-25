@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 from generator import script_to_reel
 from tts import generate_voiceover_with_captions
-from editor import VideoEditor
+from video_editor import VideoEditor
 
 
 def read_script(value):
