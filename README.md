@@ -85,3 +85,38 @@ The issue-comment renderer uses:
 
 Create a Stock footage is searched from Wikimedia Commons using its public API; no API key is required. Individual media files may have attribution or license requirements; review the selected file metadata before external commercial publication.
 
+
+
+## Complete Video Studio (new)
+
+The new mobile-friendly production dashboard is available at `/studio` when the Flask app is running:
+
+```bash
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Open `http://localhost:5000/studio` (or the equivalent address of your hosted app).
+
+### Included workflow
+
+1. Choose **Cinematic story** or **ShohorFly travel ad**.
+2. Enter a brief, duration, language, aspect ratio, and any verified package facts.
+3. Generate an editable storyboard and scene prompts.
+4. Upload your own/generated clips, images, voiceovers, music, and SFX.
+5. Paste the uploaded asset paths into the timeline JSON and add overlay copy.
+6. Render the MP4 using FFmpeg.
+
+The dashboard API is mounted under `/studio/api`. Project uploads are stored under `uploads/studio`; finished videos are stored under `outputs/studio`.
+
+### AI capability boundary
+
+The Director currently creates structured storyboards and production-ready prompts using deterministic templates. It is **not yet connected to a generative language model**, and it does not generate video footage itself. To create new moving scenes, connect a video-generation provider or supply footage. Rendering, compositing, title animation, audio mixing, and export run through FFmpeg.
+
+### Testing
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The test suite includes Director validation and an FFmpeg render smoke test (the latter is skipped when FFmpeg is unavailable).
