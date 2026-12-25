@@ -7,7 +7,7 @@ A Python toolkit for generating and editing short videos in Bangla and English.
 - Text to video
 - Image to video
 - Script to reel
-- Bangla and English voice generation
+- Bangla and English neural voice generation
 - Trim and merge
 - Background music
 - Bangla/English subtitles
@@ -35,10 +35,33 @@ python main.py script --script script.txt --output reel.mp4 --size 9:16
 python main.py edit --input input.mp4 --output final.mp4 --start 0 --end 15 --music bg.mp3 --size 9:16
 ```
 
+### Generate a voiceover
+
+The `voiceover` command uses Microsoft Edge neural TTS via `edge-tts`.
+An internet connection is required while generating the MP3.
+
+```bash
+python main.py voiceover --text "আপনার ভ্রমণ শুরু হোক আজই" --language bn --output outputs/voiceover.mp3
+python main.py voiceover --text "Discover Europe with ShohorFly" --language en --output outputs/voiceover-en.mp3
+```
+
+Default voices:
+- Bangla: `bn-BD-NabanitaNeural`
+- English: `en-US-AriaNeural`
+
+Override the voice with `--voice VOICE_NAME`; adjust delivery with `--rate +5%` or `--volume +0%`.
+
 ## Python example
 
 ```python
 from editor import VideoEditor
+from tts import generate_voiceover
+
+voice_path = generate_voiceover(
+    "আপনার ভ্রমণ শুরু হোক আজই",
+    output="outputs/voiceover.mp3",
+    language="bn",
+)
 
 editor = VideoEditor("input.mp4")
 editor.trim(start=0, end=15)
@@ -81,7 +104,6 @@ The issue-comment renderer uses:
 - Bengali text overlays with Noto Sans Bengali and FFmpeg.
 - Vertical 9:16 output by default.
 
-### Required GitHub Actions secret
-
-Create a Stock footage is searched from Wikimedia Commons using its public API; no API key is required. Individual media files may have attribution or license requirements; review the selected file metadata before external commercial publication.
-
+Stock footage is searched from Wikimedia Commons using its public API; no API key is required.
+Individual media files may have attribution or license requirements; review the selected
+file metadata before external commercial publication.
