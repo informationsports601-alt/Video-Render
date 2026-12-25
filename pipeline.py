@@ -44,9 +44,14 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
 
     if use_stock and not (ai_video or ai_scenes):
         try:
-            from stock_footage import build_stock_montage
             stock_video = out.with_name(out.stem + "_stock.mp4")
-            candidate = build_stock_montage(content, str(stock_video), aspect)
+            if stock_provider == "pexels":
+                from stock_footage import build_stock_montage
+                candidate = build_stock_montage(content, str(stock_video), aspect)
+            else:
+                from stock_sources import build_alternative_stock_montage
+                candidate = build_alternative_stock_montage(
+                    content, str(stock_video), aspect, provider=stock_provider)
             if candidate:
                 video = candidate
         except Exception as exc:
