@@ -67,6 +67,7 @@ jobs:
           MUSIC_PATH: ${{ inputs.music_path }}
           LOGO_PATH: ${{ inputs.logo_path }}
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
         run: |
           set -euo pipefail
           args=(--script "$VIDEO_SCRIPT" --output outputs/github_render.mp4
