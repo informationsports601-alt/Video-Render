@@ -145,10 +145,10 @@ def render(body, output):
             f"drawtext=fontfile='{font}':textfile='{overlay}':expansion=none:"
             "fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.70-text_h/2:"
             "line_spacing=22:box=1:boxcolor=black@0.48:boxborderw=34,"
-            "fade=t=in:st=0:d=0.35"
+            f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0, length-0.35)}:d=0.35"
         )
         run(["ffmpeg", "-y", "-stream_loop", "-1", "-i", str(stock), "-i", str(voice),
-             "-vf", vf, "-af", f"apad,atrim=0:{length},loudnorm=I=-16:TP=-1.5:LRA=11",
+             "-map", "0:v:0", "-map", "1:a:0", "-vf", vf, "-af", f"apad,atrim=0:{length},loudnorm=I=-16:TP=-1.5:LRA=11",
              "-t", str(length), "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
              "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", str(clip)])
         clips.append(clip)
