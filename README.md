@@ -1,6 +1,6 @@
-# Video-Render — Local Video Studio
+# Video-Render — Local + AI Video Studio
 
-A local-first toolkit for animated Reels, image motion graphics, Bangla/English narration, subtitle timing, Pexels stock-footage montage and FFmpeg finishing.
+A local-first toolkit for animated Reels, image motion graphics, optional Runway text-to-video, Bangla/English narration, estimated subtitle timing, Pexels stock-footage montage and FFmpeg finishing.
 
 **Important distinction:** the built-in renderer creates motion-graphics animation; it does not generate photorealistic AI video. A hosted text-to-video model still needs a provider account/API key and may charge credits. No paid generation is silently triggered.
 
@@ -54,8 +54,14 @@ Narration is generated using Edge TTS and needs an internet connection. Subtitle
 ## 4K note
 The editor can export 2160x3840 (vertical) or 3840x2160 (landscape) by upscaling. This increases pixel dimensions but does not create native 4K source detail.
 
-## True generative AI video
-Photorealistic text-to-video is not included in the no-key local renderer. It requires a chosen provider, API credentials and available credits. Keep credentials in environment variables or GitHub Actions secrets; never commit keys. Provider usage and prices must be checked before enabling generation.
+## Optional real AI video (Runway Dev)
+The repository includes an optional Runway Dev adapter. Set `RUNWAYML_API_SECRET` from your Runway Dev account, then run:
+
+```bash
+python pipeline.py --script script.txt --ai-video --ai-model seedance2_5 --ai-duration 5
+```
+
+This submits a billable AI generation; it is never called unless `--ai-video` is explicitly supplied. Check your Runway workspace model access and current credit cost before running. Keep the key in an environment variable or GitHub Actions secret; never commit it. The adapter creates one AI clip from the full prompt, then adds narration/captions/music/logo through the local editor.
 
 ## Outputs
 Rendered MP4, narration MP3 and subtitle files are written locally under `outputs/`; they are not committed to GitHub automatically.
