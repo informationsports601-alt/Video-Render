@@ -61,11 +61,20 @@ def footage_query(scene):
     if scene["footage"]:
         return scene["footage"]
     text = (scene["title"] + " " + scene["overlay"] + " " + scene["voice"]).lower()
+    # Destination-aware queries keep travel footage aligned with each narrated scene.
+    if any(w in text for w in ("switzerland", "swiss", "সুইজারল্যান্ড", "alps", "জুরিখ", "লুসার্ন")):
+        return "Switzerland Swiss Alps scenic train lake mountain village travel"
+    if any(w in text for w in ("italy", "ইতালি", "rome", "রোম", "venice", "ভেনিস", "colosseum")):
+        return "Italy Rome Venice Colosseum scenic travel"
+    if any(w in text for w in ("france", "ফ্রান্স", "paris", "প্যারিস", "eiffel")):
+        return "France Paris Eiffel Tower Seine travel"
+    if any(w in text for w in ("europe", "ইউরোপ")):
+        return "Europe iconic travel city scenic landscape"
     if any(w in text for w in ("phuket", "সমুদ্র", "সৈকত", "beach", "নীল")):
         return "Phuket Thailand tropical beach aerial turquoise sea"
     if any(w in text for w in ("bangkok", "ব্যাংকক", "city", "শহর")):
         return "Bangkok Thailand skyline street city aerial"
-    return "Thailand tropical travel resort longtail boat aerial"
+    return "Europe scenic travel destination city landscape"
 
 def get_pixabay_video(query, api_key, target):
     response = requests.get("https://pixabay.com/api/videos/",
@@ -156,6 +165,33 @@ def create_background_music(path, duration):
                 audio.writeframesraw(chunk); chunk.clear()
         if chunk: audio.writeframesraw(chunk)
 
+def create_transition_sfx(path, scenes, duration):
+    """Create soft cinematic whoosh/chime accents at scene changes; no external assets."""
+    sample_rate = 22050
+    frames = int(sample_rate * duration)
+    events = [max(0.0, float(scene["start"])) for scene in scenes[1:]]
+    with wave.open(str(path), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        chunk = bytearray()
+        for i in range(frames):
+            t = i / sample_rate
+            value = 0.0
+            for event in events:
+                rel = t - event
+                if 0.0 <= rel < 0.75:
+                    env = math.sin(math.pi * rel / 0.75) ** 2
+                    sweep = 420.0 + 900.0 * rel
+                    value += env * (0.055 * math.sin(2 * math.pi * sweep * rel)
+                                    + 0.018 * math.sin(2 * math.pi * 880.0 * rel))
+            chunk.extend(struct.pack("<h", int(max(-1.0, min(1.0, value)) * 32767)))
+            if len(chunk) >= 65536:
+                audio.writeframesraw(chunk)
+                chunk.clear()
+        if chunk:
+            audio.writeframesraw(chunk)
+
 def render(body, output):
     scenes, total, size, language = parse(body)
     width, height = SIZES[size]
@@ -209,12 +245,19 @@ def render(body, output):
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in clips), encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
     music = work / "original-ambient-music.wav"
+    sfx = work / "cinematic-transition-sfx.wav"
     create_background_music(music, total)
+    create_transition_sfx(sfx, scenes, total)
     assembled = work / "assembled-no-music.mp4"
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
          "-c", "copy", "-movflags", "+faststart", str(assembled)])
-    run(["ffmpeg", "-y", "-i", str(assembled), "-i", str(music), "-filter_complex",
-         "[0:a]volume=1.0[voice];[1:a]volume=0.22[music];[voice][music]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[a]",
+    # Keep narration dominant; duck the generated music and add restrained transition accents.
+    run(["ffmpeg", "-y", "-i", str(assembled), "-i", str(music), "-i", str(sfx),
+         "-filter_complex",
+         "[0:a]volume=1.0[narration];[1:a]volume=0.16[music];"
+         "[2:a]volume=0.42[sfx];"
+         "[narration][music][sfx]amix=inputs=3:duration=first:dropout_transition=2,"
+         "alimiter=limit=0.95[a]",
          "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", str(output)])
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
