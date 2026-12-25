@@ -8,12 +8,12 @@ import requests
 API = "https://api.pexels.com/videos/search"
 
 
-def download_stock(query, output_dir="assets/stock", per_page=3):
+def download_stock(query, output_dir="assets/stock", per_page=3, orientation="portrait"):
     key = os.getenv("PEXELS_API_KEY")
     if not key:
         raise RuntimeError("Set PEXELS_API_KEY to use Pexels; local animation works without it.")
     response = requests.get(API, headers={"Authorization": key},
-                            params={"query": query, "per_page": per_page, "orientation": "portrait"},
+                            params={"query": query, "per_page": per_page, "orientation": orientation},
                             timeout=30)
     response.raise_for_status()
     out = Path(output_dir)
@@ -46,9 +46,12 @@ def build_stock_montage(script, output="outputs/stock_montage.mp4", aspect="9:16
     clips_dir = Path("assets/stock")
     clips_dir.mkdir(parents=True, exist_ok=True)
     downloaded = []
+    orientation = {"9:16": "portrait", "16:9": "landscape", "1:1": "square"}.get(aspect)
+    if orientation is None:
+        raise ValueError("Unsupported aspect ratio")
     for query in queries:
         words = re.findall(r"[\w\u0980-\u09FF]+", query)
-        downloaded.extend(download_stock(" ".join(words[:7]) or query[:80], str(clips_dir), 2))
+        downloaded.extend(download_stock(" ".join(words[:7]) or query[:80], str(clips_dir), 2, orientation))
     downloaded = list(dict.fromkeys(downloaded))
     if not downloaded:
         return None
