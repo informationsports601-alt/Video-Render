@@ -74,6 +74,10 @@ def generate_storyboard_video(script, output="outputs/ai_storyboard.mp4",
                               model="seedance2_5", ratio="720:1280",
                               seconds_per_scene=5, max_scenes=6):
     """Generate one paid clip per script scene and join clips in order."""
+    if not 1 <= int(max_scenes) <= 8:
+        raise ValueError("max_scenes must be between 1 and 8 to prevent accidental excessive API charges")
+    if not 2 <= int(seconds_per_scene) <= 10:
+        raise ValueError("seconds_per_scene must be between 2 and 10")
     scenes = split_into_scenes(script, max_scenes=max_scenes)
     target = Path(output)
     target.parent.mkdir(parents=True, exist_ok=True)
