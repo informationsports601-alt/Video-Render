@@ -1,69 +1,61 @@
-# Video-Render — Animated & AI-assisted Video Studio
+# Video-Render — Local Video Studio
 
-A local-first toolkit for animated Reels, image motion graphics, Bangla/English voiceover, FFmpeg editing, optional stock-footage downloads, and the ShohorFly procedural Europe-tour sample.
+A local-first toolkit for animated Reels, image motion graphics, Bangla/English narration, subtitle timing, Pexels stock-footage montage and FFmpeg finishing.
 
-**AI-video distinction:** The built-in generator creates animated motion-graphics videos locally. It is not a photorealistic generative text-to-video model. A hosted generative video provider needs its own API credentials and may consume paid credits.
+**Important distinction:** the built-in renderer creates motion-graphics animation; it does not generate photorealistic AI video. A hosted text-to-video model still needs a provider account/API key and may charge credits. No paid generation is silently triggered.
 
-## Features
-- Text-to-video with animated gradients, animated title entrance and progress animation.
-- Image-to-video with subtle motion, animated light sweep and title treatment.
-- Script-to-reel generation.
-- Bangla and English neural voiceover through Edge TTS (internet required).
-- Optional Pexels stock video search/download using a free API key.
-- FFmpeg editing: trim, music, subtitles, aspect-ratio conversion and H.264 export.
-- Existing ShohorFly reel.py and render4k.py renderers remain available. The current 4K script upscales 1080p frames; it is not native-detail 4K.
+## Included
+- Animated text and image-based videos (9:16, 16:9, 1:1).
+- Bangla/English Edge TTS voiceover.
+- Estimated timed subtitle chunks generated from narration duration.
+- Optional Pexels clip search, download and ordered montage (requires free Pexels API key).
+- FFmpeg finishing: crop, subtitle burn-in, logo overlay, narration/music mix and 1080p/4K output.
+- Existing ShohorFly sample renderers: `reel.py` and `render4k.py`.
 
 ## Install
 Python 3.10+, FFmpeg and fonts are required.
 
-    python -m pip install -r requirements.txt
-    sudo apt-get install ffmpeg fonts-dejavu-core
+```bash
+python -m pip install -r requirements.txt
+sudo apt-get install ffmpeg fonts-dejavu-core fonts-noto-core
+```
 
 ## Quick start
-    # Animated text video — no paid API
-    python main.py text --text "Explore Europe with ShohorFly" --duration 8 --language en
+```bash
+# Animated text
+python main.py text --text "Explore Europe with ShohorFly" --duration 8 --language en
 
-    # Animate a still image
-    python main.py image --image assets/photo.jpg --duration 8
+# Animate a still image
+python main.py image --image assets/photo.jpg --duration 8
 
-    # Script-to-reel with Bangla voiceover (network required for TTS)
-    python main.py script --script "ইউরোপ ভ্রমণের দারুণ সুযোগ। আজই বুক করুন।" --language bn
+# Standalone Bangla voiceover
+python main.py voiceover --text "স্বপ্নের ইউরোপ ভ্রমণ" --language bn
 
-    # One-command animated reel pipeline
-    python pipeline.py --script "ইতালি, ফ্রান্স ও সুইজারল্যান্ড ঘুরে দেখুন।" --language bn --output outputs/europe.mp4
+# Full local pipeline: motion graphics + narration + estimated captions
+python pipeline.py --script "ইতালি, ফ্রান্স ও সুইজারল্যান্ড ঘুরে দেখুন।" --language bn --output outputs/europe.mp4
 
-    # Render without voiceover
-    python pipeline.py --script "A cinematic journey begins." --no-voice
+# Add music and a logo; export 4K (upscaled from generated/source footage)
+python pipeline.py --script script.txt --language bn --music assets/music.mp3 --logo assets/logo.png --resolution 4k
 
-    # Standalone voiceover
-    python main.py voiceover --text "স্বপ্নের ইউরোপ ভ্রমণ" --language bn
+# Try Pexels stock montage (requires PEXELS_API_KEY)
+export PEXELS_API_KEY="your-key"
+python pipeline.py --script script.txt --stock --music assets/music.mp3
 
-    # Edit an existing video
-    python main.py edit --input input.mp4 --music music.mp3 --subtitle captions.srt --output outputs/edited.mp4
-
-    # Optional Pexels stock footage
-    python -c "from stock_footage import download_stock; print(download_stock('Swiss Alps travel'))"
-
-    # Existing ShohorFly motion-graphics sample
-    python reel.py audio
-    python reel.py seg 0 900 outputs/shohorfly_1080.mp4
-    python render4k.py 0 900 outputs/shohorfly_4k.mp4
+# Disable narration/captions
+python pipeline.py --script "A cinematic journey begins." --no-voice --no-captions
+```
 
 ## Stock footage
-Set the PEXELS_API_KEY environment variable before using stock_footage.download_stock. Downloads are cached under assets/stock. Follow Pexels' current license and API terms; confirm commercial-use and attribution requirements for each asset.
+Set `PEXELS_API_KEY` in the environment. The montage searches for clips using each script sentence, downloads and assembles an ordered montage. Search results may not perfectly match the meaning; review clips and follow Pexels' license/API terms before commercial use.
 
-## Hosted AI video providers
-This repository does not pretend a hosted AI video service is available without credentials. A provider adapter must implement authenticated job creation, polling, download and error handling. Keep keys in environment variables; never commit API keys. Free tiers and credit limits depend on the provider.
+## Audio and caption notes
+Narration is generated using Edge TTS and needs an internet connection. Subtitle chunks are estimated proportionally from narration duration; they are not phoneme-accurate or word-level forced alignment. Background music is mixed at a lower volume under the narration, but advanced sidechain ducking is not implemented.
 
-## Known limitations
-- Stock-footage helper downloads clips but does not yet automatically choose and assemble a full scene-by-scene stock montage.
-- Edge TTS needs internet access at generation time; upstream voice availability can change.
-- Voiceover is currently muxed as narration; advanced word-level forced alignment and automatic music ducking are not yet implemented.
-- 4K output is upscaled from 1080p, not native-detail 4K.
-- MP4 outputs are generated locally and are not committed to GitHub.
+## 4K note
+The editor can export 2160x3840 (vertical) or 3840x2160 (landscape) by upscaling. This increases pixel dimensions but does not create native 4K source detail.
 
-## Troubleshooting
-- Check ffmpeg -version.
-- If TTS/network is unavailable, use --no-voice.
-- If Pexels returns an authorization/quota error, check the API key and quota.
-- Use the outputs/ directory for generated files.
+## True generative AI video
+Photorealistic text-to-video is not included in the no-key local renderer. It requires a chosen provider, API credentials and available credits. Keep credentials in environment variables or GitHub Actions secrets; never commit keys. Provider usage and prices must be checked before enabling generation.
+
+## Outputs
+Rendered MP4, narration MP3 and subtitle files are written locally under `outputs/`; they are not committed to GitHub automatically.
