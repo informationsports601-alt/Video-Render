@@ -1,5 +1,8 @@
 import asyncio
+import math
 import os
+import struct
+import wave
 import re
 import subprocess
 import sys
@@ -136,6 +139,42 @@ def find_bengali_font():
         return found
     raise RuntimeError("Bengali font not found. Install fonts-noto-core before rendering.")
 
+def create_background_music(path, duration):
+    # Original, royalty-free ambient instrumental bed generated locally (no external music API).
+    sample_rate = 22050
+    chords = [
+        (261.63, 329.63, 392.00),  # C
+        (220.00, 261.63, 329.63),  # Am
+        (174.61, 220.00, 261.63),  # F
+        (196.00, 246.94, 293.66),  # G
+    ]
+    frames = int(sample_rate * duration)
+    with wave.open(str(path), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        chunk = bytearray()
+        for i in range(frames):
+            t = i / sample_rate
+            chord = chords[int(t // 4) % len(chords)]
+            fade_in = min(1.0, t / 1.8)
+            fade_out = min(1.0, max(0.0, (duration - t) / 2.0))
+            envelope = fade_in * fade_out
+            sample = 0.0
+            for j, freq in enumerate(chord):
+                sample += math.sin(2 * math.pi * freq * t) * (0.035 / (j + 1))
+                sample += math.sin(2 * math.pi * (freq * 2) * t) * (0.008 / (j + 1))
+            # A quiet repeating high-note motif gives the bed a travel-film feel.
+            melody = (523.25, 587.33, 659.25, 587.33)[int(t * 1.5) % 4]
+            sample += math.sin(2 * math.pi * melody * t) * 0.012
+            value = max(-1.0, min(1.0, sample * envelope))
+            chunk.extend(struct.pack("<h", int(value * 32767)))
+            if len(chunk) >= 65536:
+                audio.writeframesraw(chunk)
+                chunk.clear()
+        if chunk:
+            audio.writeframesraw(chunk)
+
 def render(body, output):
     scenes, total, size = parse(body)
     width, height = SIZES[size]
@@ -170,12 +209,20 @@ def render(body, output):
         overlay_text = scene["overlay"] or scene["title"]
         overlay.write_text("\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
 
-        # Scale/crop real stock footage, add subtle motion, timed title and natural female Bangla narration.
+        # Rotate three distinct title animations across scenes: slide-up, pop-in, and side-slide.
+        animation = i % 3
+        if animation == 0:
+            title_motion = "x=(w-text_w)/2:y=h*0.70-text_h/2+if(lt(t,0.55),(1-t/0.55)*90,0):alpha=min(1\\,t/0.45)"
+        elif animation == 1:
+            title_motion = "x=(w-text_w)/2:y=h*0.70-text_h/2:fontsize=if(lt(t,0.40),42+22*t/0.40,64):alpha=min(1\\,t/0.30)"
+        else:
+            title_motion = "x=(w-text_w)/2+if(lt(t,0.50),(1-t/0.50)*w*0.16,0):y=h*0.70-text_h/2:alpha=min(1\\,t/0.40)"
+        # Scale/crop real stock footage, animated title, and natural female Bangla narration.
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},setsar=1,"
             f"drawtext=fontfile='{font}':textfile='{overlay}':expansion=none:"
-            "fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.70-text_h/2:"
+            f"fontcolor=white:fontsize=64:{title_motion}:"
             "line_spacing=22:box=1:boxcolor=black@0.48:boxborderw=34,"
             f"fade=t=in:st=0:d=0.35,fade=t=out:st={max(0, length-0.35)}:d=0.35"
         )
@@ -190,8 +237,16 @@ def render(body, output):
     concat = work / "concat.txt"
     concat.write_text("".join(f"file '{p.resolve()}'\n" for p in clips), encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
+    silent_mix = work / "original-ambient-music.wav"
+    create_background_music(silent_mix, total)
+    assembled = work / "assembled-no-music.mp4"
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
-         "-c", "copy", "-movflags", "+faststart", str(output)])
+         "-c", "copy", "-movflags", "+faststart", str(assembled)])
+    # Keep narration clear and place the original instrumental bed quietly underneath.
+    run(["ffmpeg", "-y", "-i", str(assembled), "-i", str(silent_mix),
+         "-filter_complex", "[0:a]volume=1.0[voice];[1:a]volume=0.22[music];[voice][music]amix=inputs=2:duration=first:dropout_transition=2,alimiter=limit=0.95[a]",
+         "-map", "0:v:0", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+         "-movflags", "+faststart", str(output)])
     probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                             "-of", "default=noprint_wrappers=1:nokey=1", str(output)],
                            capture_output=True, text=True, check=True)
