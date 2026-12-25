@@ -21,9 +21,31 @@ LOCAL_DIRS = {
 }
 
 
+def probe_video(path):
+    """Return {width, height, duration} for a file with a readable video stream, else None."""
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height:format=duration",
+         "-of", "json", str(path)],
+        capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        return None
+    try:
+        data = json.loads(result.stdout)
+        stream = data["streams"][0]
+        duration = float((data.get("format") or {}).get("duration") or 0)
+        width, height = int(stream["width"]), int(stream["height"])
+    except (ValueError, KeyError, IndexError, TypeError):
+        return None
+    if width <= 0 or height <= 0 or duration <= 0:
+        return None
+    return {"width": width, "height": height, "duration": duration}
+
+
 def _download(url, target, timeout=120):
     target.parent.mkdir(parents=True, exist_ok=True)
-    if target.exists() and target.stat().st_size > 0:
+    if target.exists() and probe_video(target):
         return str(target)
     temporary = target.with_suffix(target.suffix + ".part")
     try:
@@ -33,8 +55,8 @@ def _download(url, target, timeout=120):
                 for chunk in response.iter_content(1024 * 1024):
                     if chunk:
                         file.write(chunk)
-        if not temporary.exists() or temporary.stat().st_size == 0:
-            raise RuntimeError("Downloaded stock video is empty")
+        if not probe_video(temporary):
+            raise RuntimeError(f"Downloaded file is not a valid video: {url}")
         temporary.replace(target)
     finally:
         temporary.unlink(missing_ok=True)
@@ -67,9 +89,17 @@ def search_pixabay_videos(query, output_dir="assets/stock/pixabay", per_page=5,
         if not variants:
             continue
         target = out / f"pixabay_{hit.get('id', len(saved))}.mp4"
-        saved.append(_download(variants[0]["url"], target))
+        try:
+            saved.append(_download(variants[0]["url"], target))
+        except (requests.RequestException, RuntimeError) as exc:
+            print(f"Skipping Pixabay clip {hit.get('id')}: {exc}")
+            continue
+        user = hit.get("user") or ""
         manifest.append({"provider": "Pixabay", "id": hit.get("id"),
                          "page_url": hit.get("pageURL"), "tags": hit.get("tags", ""),
+                         "creator": user if isinstance(user, str) else user.get("name", ""),
+                         "license": "Pixabay Content License",
+                         "license_url": "https://pixabay.com/service/license-summary/",
                          "file": str(target)})
     _write_manifest(out, manifest)
     return saved
@@ -107,13 +137,19 @@ def search_pexels_videos(query, output_dir="assets/stock/pexels", per_page=5,
             item.get("width", 0)), reverse=True)
         video_id = video.get("id", len(saved))
         target = out / f"pexels_{video_id}.mp4"
-        saved.append(_download(files[0]["link"], target))
+        try:
+            saved.append(_download(files[0]["link"], target))
+        except (requests.RequestException, RuntimeError) as exc:
+            print(f"Skipping Pexels clip {video_id}: {exc}")
+            continue
         user = video.get("user") or {}
         manifest.append({
             "provider": "Pexels", "id": video_id,
             "page_url": video.get("url"), "creator": user.get("name"),
             "creator_url": user.get("url"), "file": str(target),
             "duration_seconds": video.get("duration"),
+            "license": "Pexels License",
+            "license_url": "https://www.pexels.com/license/",
         })
     _write_manifest(out, manifest)
     return saved
@@ -190,7 +226,7 @@ def build_alternative_stock_montage(script, output="outputs/stock_montage.mp4",
         prepared.append(target)
     listing = out.with_suffix(".concat.txt")
     listing.write_text(
-        "".join(f"file '{p.resolve().as_posix()}'\\n" for p in prepared),
+        "".join(f"file '{p.resolve().as_posix()}'\n" for p in prepared),
         encoding="utf-8",
     )
     subprocess.run([
