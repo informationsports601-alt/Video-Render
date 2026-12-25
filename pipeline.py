@@ -1,4 +1,4 @@
-"""Script-to-reel pipeline: local animation or optional Runway AI, TTS and captions."""
+"""Script-to-reel pipeline: local animation or optional stock/AI video, TTS and captions."""
 import argparse
 from pathlib import Path
 from generator import script_to_reel
@@ -50,6 +50,8 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
                 content, str(stock_video), aspect, provider=stock_provider)
             if candidate:
                 video = candidate
+            else:
+                print("No stock clips found; using animated graphics instead.")
         except Exception as exc:
             print(f"Stock footage fallback to animated graphics: {exc}")
 
@@ -64,7 +66,6 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
             else:
                 from tts import generate_voiceover
                 generate_voiceover(content, voice_path, language, provider=tts_provider)
-            # Reject incomplete/non-audio files before handing them to FFmpeg.
             import subprocess
             probe = subprocess.run(
                 ["ffprobe", "-v", "error", "-select_streams", "a:0",
@@ -114,8 +115,10 @@ if __name__ == "__main__":
     ap.add_argument("--resolution", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--music")
     ap.add_argument("--logo")
-    ap.add_argument("--stock", action="store_true", help="Use stock footage provider")
-    ap.add_argument("--stock-provider", choices=["pixabay", "coverr", "mixkit", "local"], default="pixabay", help="Pixabay requires PIXABAY_API_KEY; Coverr/Mixkit use manually downloaded local MP4s")
+    ap.add_argument("--stock", action="store_true", help="Use downloaded stock footage")
+    ap.add_argument("--stock-provider", choices=["pexels", "pixabay", "coverr", "mixkit", "local"],
+                    default="pexels",
+                    help="Pexels requires PEXELS_API_KEY; Pixabay requires PIXABAY_API_KEY; Coverr/Mixkit/local use local MP4s")
     ai = ap.add_mutually_exclusive_group()
     ai.add_argument("--ai-video", action="store_true", help="One Runway AI clip; billable")
     ai.add_argument("--ai-scenes", action="store_true", help="One Runway clip per scene; multiple billable generations")
