@@ -1,0 +1,30 @@
+name: Validate Video Studio
+
+on:
+  push:
+    paths:
+      - "studio/**"
+      - "examples/**"
+      - ".github/workflows/validate-studio.yml"
+  pull_request:
+    paths:
+      - "studio/**"
+      - "examples/**"
+      - ".github/workflows/validate-studio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Check Python syntax
+        run: python -m py_compile studio/render_timeline.py
+      - name: Validate sample timeline JSON
+        run: python -m json.tool examples/cinematic_timeline.json > /dev/null
