@@ -77,7 +77,8 @@ class VideoEditor:
             subtitle_file = Path(self.subtitle).resolve()
             if subtitle_file.is_file() and subtitle_file.stat().st_size > 0:
                 sub = str(subtitle_file).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
-                filters.append("subtitles=filename='" + sub + "':charenc=UTF-8")
+                style = "FontName=Noto Sans Bengali\\,FontSize=24\\,PrimaryColour=&H00FFFFFF\\,OutlineColour=&H80000000\\,BorderStyle=1\\,Outline=3\\,Shadow=1\\,Alignment=2\\,MarginV=150"
+                filters.append("subtitles=filename='" + sub + "':charenc=UTF-8:force_style='" + style + "'")
             else:
                 print(f"Subtitle file missing or empty; exporting without captions: {subtitle_file}")
         graph = ["[0:v]" + ",".join(filters) + "[vbase]"]
