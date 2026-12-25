@@ -5,11 +5,15 @@ on:
     paths:
       - "studio/**"
       - "examples/**"
+      - "tests/**"
+      - "app.py"
       - ".github/workflows/validate-studio.yml"
   pull_request:
     paths:
       - "studio/**"
       - "examples/**"
+      - "tests/**"
+      - "app.py"
       - ".github/workflows/validate-studio.yml"
   workflow_dispatch:
 
@@ -24,7 +28,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-dejavu-core
+          python -m pip install Flask gTTS
       - name: Check Python syntax
-        run: python -m py_compile studio/render_timeline.py
+        run: python -m compileall -q studio tests app.py
       - name: Validate sample timeline JSON
         run: python -m json.tool examples/cinematic_timeline.json > /dev/null
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Check Flask routes
+        run: |
+          python - <<'PY'
+          from app import app
+          routes = {rule.rule for rule in app.url_map.iter_rules()}
+          assert "/studio/" in routes
+          assert "/studio/api/plan" in routes
+          assert "/studio/api/upload" in routes
+          assert "/studio/api/render" in routes
+          print("Video Studio routes registered")
+          PY
