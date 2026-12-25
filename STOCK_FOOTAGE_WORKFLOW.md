@@ -22,7 +22,7 @@ For automatic API search/download, create API keys from the official provider we
 - `PEXELS_API_KEY` — Pexels API key
 - `PIXABAY_API_KEY` — Pixabay API key
 
-Keep keys in the cloud environment's secret manager. Do not put keys in source files, chat messages, or Git commits. Pixabay support already exists in this repository. Claude can implement/test a Pexels adapter when requested. Coverr and Mixkit are currently supported as local-file folders only, not automatic API providers.
+Keep keys in the cloud environment's secret manager. Do not put keys in source files, chat messages, or Git commits. Pexels and Pixabay download adapters are now included in `stock_sources.py`; the CLI accepts `--stock-provider pexels` or `pixabay`. Coverr and Mixkit are currently supported as local-file folders only, not automatic API providers.
 
 ## 4. Give Claude this task
 ```text
