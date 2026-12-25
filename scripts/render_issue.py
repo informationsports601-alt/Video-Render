@@ -13,7 +13,7 @@ import requests
 import edge_tts
 
 SIZES = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
-SCENE_RE = re.compile(r"^\\s*(\\d+)\\s*[–-]\\s*(\\d+)\\s*sec\\s*\\|\\s*(.+)$", re.I)
+SCENE_RE = re.compile(r"^\s*(\d+)\s*[–-]\s*(\d+)\s*sec\s*\|\s*(.+)$", re.I)
 
 def run(args):
     subprocess.run(args, check=True)
@@ -21,7 +21,7 @@ def run(args):
 def parse(body):
     settings = {"language": "bn", "size": "9:16", "duration": "15"}
     for line in body.splitlines():
-        m = re.fullmatch(r"\\s*(language|size|duration)\\s*:\\s*(.*?)\\s*", line, re.I)
+        m = re.fullmatch(r"\s*(language|size|duration)\s*:\s*(.*?)\s*", line, re.I)
         if m:
             settings[m.group(1).lower()] = m.group(2)
     language = settings["language"].lower()
@@ -43,9 +43,9 @@ def parse(body):
                        "title": m.group(3).strip(), "voice": "", "overlay": "", "footage": ""}
         elif current:
             for key, pattern in (
-                ("voice", r"Voiceover\\s*:\\s*(.*)"),
-                ("overlay", r"Overlay\\s*:\\s*(.*)"),
-                ("footage", r"Footage\\s*:\\s*(.*)"),
+                ("voice", r"Voiceover\s*:\s*(.*)"),
+                ("overlay", r"Overlay\s*:\s*(.*)"),
+                ("footage", r"Footage\s*:\s*(.*)"),
             ):
                 found = re.search(pattern, line, re.I)
                 if found:
