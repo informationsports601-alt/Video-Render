@@ -1,0 +1,10 @@
+output_dir: outputs
+upload_dir: uploads
+default_size: "9:16"
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+voice:
+  bangla: bn
+  english: en
