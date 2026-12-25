@@ -6,7 +6,7 @@ A local-first toolkit for animated Reels, image motion graphics, optional Runway
 
 ## Included
 - Animated text and image-based videos (9:16, 16:9, 1:1).
-- Bangla/English Edge TTS voiceover.
+- Bangla/English ElevenLabs voiceover (when configured), with automatic Edge TTS fallback.
 - Estimated timed subtitle chunks generated from narration duration.
 - Optional stock footage: Pixabay API search/download; local Coverr and Mixkit clips.
 - FFmpeg finishing: crop, subtitle burn-in, logo overlay, narration/music mix and 1080p/4K output.
@@ -35,7 +35,7 @@ python main.py voiceover --text "স্বপ্নের ইউরোপ ভ্
 python pipeline.py --script "ইতালি, ফ্রান্স ও সুইজারল্যান্ড ঘুরে দেখুন।" --language bn --output outputs/europe.mp4
 
 # Add music and a logo; export 4K (upscaled from generated/source footage)
-python pipeline.py --script script.txt --language bn --music assets/music.mp3 --logo assets/logo.png --resolution 4k
+python pipeline.py --script script.txt --language bn --music assets/music.mp3 --logo assets/logo.png --resolution 4k\n\n# Use ElevenLabs explicitly (requires ELEVENLABS_API_KEY)\npython pipeline.py --script script.txt --language bn --tts-provider elevenlabs
 
 # Try Pixabay video search (requires PIXABAY_API_KEY)
 export PIXABAY_API_KEY="your-key"
@@ -58,7 +58,7 @@ python pipeline.py --script "A cinematic journey begins." --no-voice --no-captio
 Example: `python pipeline.py --script script.txt --stock --stock-provider pixabay`. Review selected footage and license terms before commercial use. If stock retrieval fails, the pipeline falls back to animated graphics.
 
 ## Audio and caption notes
-Narration is generated using Edge TTS and needs an internet connection. Captions use Edge TTS word-boundary events to align subtitle chunks to the generated narration (boundary quality can vary; this is not a separate forced-alignment model). When narration and music are both present, FFmpeg sidechain compression ducks music under speech.
+Narration uses ElevenLabs when ELEVENLABS_API_KEY is configured and --tts-provider auto (default); otherwise it falls back to Edge TTS. ElevenLabs requests use the multilingual v2 model and return word/character alignment for subtitle timing. Explicit --tts-provider elevenlabs fails clearly if the key is missing. Captions use Edge TTS word-boundary events to align subtitle chunks to the generated narration (boundary quality can vary; this is not a separate forced-alignment model). When narration and music are both present, FFmpeg sidechain compression ducks music under speech.
 
 ## 4K note
 The editor can export 2160x3840 (vertical) or 3840x2160 (landscape) by upscaling. This increases pixel dimensions but does not create native 4K source detail.
@@ -77,3 +77,4 @@ This submits billable AI generations; it is never called unless `--ai-video` or 
 
 ## Automated tests\n\nRun `pip install -r requirements-dev.txt` then `pytest -q`. GitHub Actions compiles the modules, runs unit tests and renders a one-second smoke-test MP4.\n\n## Outputs
 Rendered MP4, narration MP3 and subtitle files are written locally under `outputs/`; they are not committed to GitHub automatically.
+\n\n## ElevenLabs setup\n\nAdd the secret `ELEVENLABS_API_KEY` under GitHub repository Settings → Secrets and variables → Actions → New repository secret. Never commit the key or paste it into source files. Optional voice overrides: `ELEVENLABS_VOICE_ID_BN` and `ELEVENLABS_VOICE_ID_EN`. Defaults are a warm Bangla male narrator (Shimul) and an energetic English social-media narrator (Liam). ElevenLabs usage consumes account credits according to your plan; the code does not bypass plan limits.\n
