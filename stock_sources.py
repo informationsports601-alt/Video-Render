@@ -143,7 +143,7 @@ def _local_clips(provider):
     clips = []
     for folder in folders:
         if folder.exists():
-            clips.extend(str(p) for p in sorted(folder.glob("*.mp4")))
+            clips.extend(str(p) for p in sorted(folder.rglob("*.mp4")))
     return clips
 
 
