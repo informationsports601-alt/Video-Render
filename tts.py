@@ -123,7 +123,11 @@ def generate_voiceover(text: str, output: str = "outputs/voiceover.mp3",
     target.parent.mkdir(parents=True, exist_ok=True)
     selected = _provider(provider)
     if selected == "elevenlabs":
-        _elevenlabs_speech(cleaned, target, language, voice)
+        try:
+            _elevenlabs_speech(cleaned, target, language, voice)
+        except Exception as exc:
+            print(f"ElevenLabs unavailable; falling back to Edge TTS: {exc}")
+            asyncio.run(_save_speech(cleaned, target, EDGE_VOICE_PRESETS[language], rate, volume))
     else:
         asyncio.run(_save_speech(cleaned, target, voice or EDGE_VOICE_PRESETS[language], rate, volume))
     return str(target)
@@ -142,8 +146,13 @@ def generate_voiceover_with_captions(text: str, output="outputs/voiceover.mp3",
     audio.parent.mkdir(parents=True, exist_ok=True)
     selected = _provider(provider)
     if selected == "elevenlabs":
-        alignment = _elevenlabs_speech(cleaned, audio, language, voice)
-        boundaries = _alignment_boundaries(alignment)
+        try:
+            alignment = _elevenlabs_speech(cleaned, audio, language, voice)
+            boundaries = _alignment_boundaries(alignment)
+        except Exception as exc:
+            print(f"ElevenLabs unavailable; falling back to Edge TTS: {exc}")
+            boundaries = asyncio.run(_save_speech_and_boundaries(
+                cleaned, audio, EDGE_VOICE_PRESETS[language], rate, volume))
     else:
         boundaries = asyncio.run(_save_speech_and_boundaries(
             cleaned, audio, voice or EDGE_VOICE_PRESETS[language], rate, volume))
