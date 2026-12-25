@@ -12,6 +12,12 @@ app.config["OUTPUT_FOLDER"] = "outputs"
 Path(app.config["UPLOAD_FOLDER"]).mkdir(exist_ok=True)
 Path(app.config["OUTPUT_FOLDER"]).mkdir(exist_ok=True)
 
+# The original lightweight tools remain available; the complete project studio
+# is exposed at /studio.
+app.config["MAX_CONTENT_LENGTH"] = 500 * 1024 * 1024
+from studio.web import studio
+app.register_blueprint(studio)
+
 PAGE = """
 <!doctype html>
 <html lang="en">
