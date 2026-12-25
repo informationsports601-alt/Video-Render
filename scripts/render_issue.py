@@ -63,28 +63,29 @@ def footage_query(scene):
         return "Bangkok Thailand skyline street city aerial"
     return "Thailand tropical travel resort longtail boat aerial"
 
-def get_pexels_video(query, api_key, target):
+def get_commons_video(query, target):
+    # Wikimedia Commons public API; no API key required.
     response = requests.get(
-        "https://api.pexels.com/videos/search",
-        headers={"Authorization": api_key},
-        params={"query": query, "per_page": 10, "orientation": "portrait"},
+        "https://commons.wikimedia.org/w/api.php",
+        params={"action": "query", "format": "json", "generator": "search",
+                "gsrnamespace": 6, "gsrsearch": f"filetype:video {query}",
+                "gsrlimit": 20, "prop": "imageinfo", "iiprop": "url"},
+        headers={"User-Agent": "VideoRenderBot/1.0 (GitHub Actions renderer)"},
         timeout=45,
     )
     response.raise_for_status()
-    videos = response.json().get("videos", [])
-    if not videos:
-        raise RuntimeError(f"No Pexels stock clip found for: {query}")
-    # Prefer portrait HD files; Pexels provides downloadable MP4 file URLs.
+    pages = response.json().get("query", {}).get("pages", {})
     candidates = []
-    for video in videos:
-        for item in video.get("video_files", []):
-            if item.get("file_type") == "video/mp4" and item.get("link"):
-                width, height = item.get("width") or 0, item.get("height") or 0
-                candidates.append((width * height, item["link"]))
+    for page in pages.values():
+        info = (page.get("imageinfo") or [{}])[0]
+        url = info.get("url", "")
+        if url.lower().split("?")[0].endswith((".mp4", ".webm", ".ogv")):
+            candidates.append((page.get("title", ""), url))
     if not candidates:
-        raise RuntimeError(f"Pexels returned no MP4 files for: {query}")
-    candidates.sort(reverse=True)
-    media = requests.get(candidates[0][1], timeout=90)
+        raise RuntimeError(f"No Commons video found for: {query}")
+    title, url = candidates[0]
+    print(f"Using Wikimedia Commons video: {title}")
+    media = requests.get(url, headers={"User-Agent": "VideoRenderBot/1.0"}, timeout=120)
     media.raise_for_status()
     target.write_bytes(media.content)
     if target.stat().st_size < 10000:
@@ -111,9 +112,6 @@ def find_bengali_font():
     raise RuntimeError("Bengali font not found. Install fonts-noto-core before rendering.")
 
 def render(body, output):
-    api_key = os.environ.get("PEXELS_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("Missing GitHub Actions secret PEXELS_API_KEY. Add a Pexels API key in Repo Settings > Secrets and variables > Actions.")
     scenes, total, size = parse(body)
     width, height = SIZES[size]
     work = output.parent / "render-work"
@@ -132,8 +130,8 @@ def render(body, output):
         clip = work / f"scene-{i}.mp4"
 
         query = footage_query(scene)
-        print(f"Downloading stock footage for scene {i+1}: {query}")
-        get_pexels_video(query, api_key, stock)
+        print(f"Searching free Commons footage for scene {i+1}: {query}")
+        get_commons_video(query, stock)
         asyncio.run(make_voice(scene["voice"] or scene["overlay"], voice))
         overlay_text = scene["overlay"] or scene["title"]
         overlay.write_text("\\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
