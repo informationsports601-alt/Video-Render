@@ -78,12 +78,12 @@ def build_alternative_stock_montage(script, output="outputs/stock_montage.mp4",
     if aspect not in dimensions:
         raise ValueError("Unsupported aspect ratio")
     if provider == "pixabay":
-        queries = [p.strip() for p in re.split(r"(?<=[.!?।])\\s+", script) if p.strip()][:8]
+        queries = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", script) if p.strip()][:8]
         if not queries:
             queries = [script]
         clips = []
         for query in queries:
-            words = re.findall(r"[\\w\\u0980-\\u09FF]+", query)
+            words = re.findall(r"[\w\u0980-\u09FF]+", query)
             clips.extend(search_pixabay_videos(
                 " ".join(words[:7]) or query[:80], orientation=orientation
             ))
@@ -109,7 +109,7 @@ def build_alternative_stock_montage(script, output="outputs/stock_montage.mp4",
         prepared.append(target)
     listing = out.with_suffix(".concat.txt")
     listing.write_text(
-        "".join(f"file '{p.resolve().as_posix()}'\\n" for p in prepared),
+        "".join(f"file '{p.resolve().as_posix()}'\n" for p in prepared),
         encoding="utf-8",
     )
     subprocess.run([
