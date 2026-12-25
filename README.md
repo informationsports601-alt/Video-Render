@@ -59,9 +59,12 @@ The repository includes an optional Runway Dev adapter. Set `RUNWAYML_API_SECRET
 
 ```bash
 python pipeline.py --script script.txt --ai-video --ai-model seedance2_5 --ai-duration 5
+
+# Multi-scene storyboard: one separately billed AI generation per scene
+python pipeline.py --script script.txt --ai-scenes --max-scenes 4 --ai-duration 5
 ```
 
-This submits a billable AI generation; it is never called unless `--ai-video` is explicitly supplied. Check your Runway workspace model access and current credit cost before running. Keep the key in an environment variable or GitHub Actions secret; never commit it. The adapter creates one AI clip from the full prompt, then adds narration/captions/music/logo through the local editor.
+This submits billable AI generations; it is never called unless `--ai-video` or `--ai-scenes` is explicitly supplied. Multi-scene mode creates one clip for each sentence/scene (up to `--max-scenes`) and joins them in order. It does not guarantee identical characters across shots without reference-image conditioning. Check your Runway workspace model access and current credit cost before running. Keep the key in an environment variable or GitHub Actions secret; never commit it. Both modes add narration/captions/music/logo through the local editor. The Runway adapter currently supports portrait and landscape, not square output.
 
-## Outputs
+## Automated tests\n\nRun `pip install -r requirements-dev.txt` then `pytest -q`. GitHub Actions compiles the modules, runs unit tests and renders a one-second smoke-test MP4.\n\n## Outputs
 Rendered MP4, narration MP3 and subtitle files are written locally under `outputs/`; they are not committed to GitHub automatically.
