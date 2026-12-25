@@ -78,3 +78,7 @@ This submits billable AI generations; it is never called unless `--ai-video` or 
 ## Automated tests\n\nRun `pip install -r requirements-dev.txt` then `pytest -q`. GitHub Actions compiles the modules, runs unit tests and renders a one-second smoke-test MP4.\n\n## Outputs
 Rendered MP4, narration MP3 and subtitle files are written locally under `outputs/`; they are not committed to GitHub automatically.
 \n\n## ElevenLabs setup\n\nAdd the secret `ELEVENLABS_API_KEY` under GitHub repository Settings → Secrets and variables → Actions → New repository secret. Never commit the key or paste it into source files. Optional voice overrides: `ELEVENLABS_VOICE_ID_BN` and `ELEVENLABS_VOICE_ID_EN`. Defaults are a warm Bangla male narrator (Shimul) and an energetic English social-media narrator (Liam). ElevenLabs usage consumes account credits according to your plan; the code does not bypass plan limits.\n
+
+## Claude Code setup
+
+See [CLAUDE.md](CLAUDE.md) for repository-specific agent instructions and [STOCK_FOOTAGE_WORKFLOW.md](STOCK_FOOTAGE_WORKFLOW.md) for enabling cloud network access, configuring Pexels/Pixabay API secrets, and running the stock-footage-to-Reel workflow in Claude Code. Cloud network permissions must be configured in Claude's environment; repository files cannot grant internet access.
