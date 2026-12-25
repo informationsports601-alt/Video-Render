@@ -10,7 +10,7 @@ import requests
 import edge_tts
 
 SIZES = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
-SCENE_RE = re.compile(r"^\\s*(\\d+)\\s*[–-]\\s*(\\d+)\\s*sec\\s*\\|\\s*(.+)$", re.I)
+SCENE_RE = re.compile(r"^\s*(\d+)\s*[–-]\s*(\d+)\s*sec\s*\|\s*(.+)$", re.I)
 
 def run(args):
     subprocess.run(args, check=True)
@@ -18,7 +18,7 @@ def run(args):
 def parse(body):
     settings = {"language": "bn", "size": "9:16", "duration": "15"}
     for line in body.splitlines():
-        m = re.fullmatch(r"\\s*(language|size|duration)\\s*:\\s*(.*?)\\s*", line, re.I)
+        m = re.fullmatch(r"\s*(language|size|duration)\s*:\s*(.*?)\s*", line, re.I)
         if m:
             settings[m.group(1).lower()] = m.group(2)
     if settings["language"].lower() != "bn":
@@ -39,9 +39,9 @@ def parse(body):
                        "title": m.group(3).strip(), "voice": "", "overlay": "", "footage": ""}
         elif current:
             for key, pattern in (
-                ("voice", r"Voiceover\\s*:\\s*(.*)"),
-                ("overlay", r"Overlay\\s*:\\s*(.*)"),
-                ("footage", r"Footage\\s*:\\s*(.*)"),
+                ("voice", r"Voiceover\s*:\s*(.*)"),
+                ("overlay", r"Overlay\s*:\s*(.*)"),
+                ("footage", r"Footage\s*:\s*(.*)"),
             ):
                 found = re.search(pattern, line, re.I)
                 if found:
@@ -168,7 +168,7 @@ def render(body, output):
             get_commons_video(query, stock)
         asyncio.run(make_voice(scene["voice"] or scene["overlay"], voice))
         overlay_text = scene["overlay"] or scene["title"]
-        overlay.write_text("\\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
+        overlay.write_text("\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
 
         # Scale/crop real stock footage, add subtle motion, timed title and natural female Bangla narration.
         vf = (
@@ -188,7 +188,7 @@ def render(body, output):
     if not clips:
         raise RuntimeError("No valid scenes were rendered.")
     concat = work / "concat.txt"
-    concat.write_text("".join(f"file '{p.resolve()}'\\n" for p in clips), encoding="utf-8")
+    concat.write_text("".join(f"file '{p.resolve()}'\n" for p in clips), encoding="utf-8")
     output.parent.mkdir(parents=True, exist_ok=True)
     run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat),
          "-c", "copy", "-movflags", "+faststart", str(output)])
