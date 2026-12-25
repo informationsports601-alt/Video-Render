@@ -1,13 +1,10 @@
-"""Script-to-reel pipeline: animated scenes, optional stock clips, TTS and music."""
+"""Script-to-reel pipeline: animation, optional Pexels footage, TTS and styled captions."""
 import argparse
-import os
-import re
-import subprocess
 from pathlib import Path
-
 from generator import script_to_reel
 from tts import generate_voiceover
 from editor import VideoEditor
+from captions import make_srt
 
 
 def read_script(value):
@@ -21,35 +18,38 @@ def read_script(value):
 
 
 def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
-          aspect="9:16", music=None, logo=None, use_stock=False):
+          aspect="9:16", music=None, logo=None, use_stock=False, captions=True,
+          resolution="1080p"):
     content = read_script(script)
     if not content:
         raise ValueError("Script is empty")
     out = Path(output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    base = out.with_name(out.stem + "_visual.mp4")
-    video = script_to_reel(content, str(base), aspect, language)
+    visual = out.with_name(out.stem + "_visual.mp4")
+    video = script_to_reel(content, str(visual), aspect, language)
 
-    # Stock footage is optional and only attempted when explicitly requested.
-    # If no API key or matching footage is available, retain the generated visual.
     if use_stock:
         try:
             from stock_footage import build_stock_montage
             stock_video = out.with_name(out.stem + "_stock.mp4")
-            clips = build_stock_montage(content, str(stock_video), aspect)
-            if clips:
-                video = clips
+            candidate = build_stock_montage(content, str(stock_video), aspect)
+            if candidate:
+                video = candidate
         except Exception as exc:
             print(f"Stock footage fallback to animated graphics: {exc}")
 
     voice_path = None
+    subtitle_path = None
     if voiceover:
         voice_path = str(out.with_suffix(".voice.mp3"))
         try:
             generate_voiceover(content, voice_path, language)
+            if captions:
+                subtitle_path = make_srt(content, voice_path, str(out.with_suffix(".srt")))
         except Exception as exc:
-            print(f"Voiceover unavailable; continuing without it: {exc}")
+            print(f"Voiceover/caption generation unavailable: {exc}")
             voice_path = None
+            subtitle_path = None
 
     editor = VideoEditor(video)
     if voice_path:
@@ -58,20 +58,24 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
         editor.add_music(music)
     if logo:
         editor.add_logo(logo)
+    if subtitle_path:
+        editor.add_subtitle(subtitle_path)
     final = out.with_name(out.stem + "_final" + out.suffix)
-    return editor.export(str(final), aspect)
+    return editor.export(str(final), aspect, resolution)
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Build a complete social video from a script")
+    ap = argparse.ArgumentParser(description="Build a social video from a script")
     ap.add_argument("--script", required=True, help="Text or UTF-8 script file")
     ap.add_argument("--output", default="outputs/animated_reel.mp4")
     ap.add_argument("--language", choices=["bn", "en"], default="bn")
     ap.add_argument("--no-voice", action="store_true")
+    ap.add_argument("--no-captions", action="store_true")
     ap.add_argument("--size", choices=["9:16", "16:9", "1:1"], default="9:16")
+    ap.add_argument("--resolution", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--music")
     ap.add_argument("--logo")
-    ap.add_argument("--stock", action="store_true", help="Try Pexels stock footage; needs PEXELS_API_KEY")
-    args = ap.parse_args()
-    print(build(args.script, args.output, args.language, not args.no_voice,
-                args.size, args.music, args.logo, args.stock))
+    ap.add_argument("--stock", action="store_true", help="Use Pexels; requires PEXELS_API_KEY")
+    a = ap.parse_args()
+    print(build(a.script, a.output, a.language, not a.no_voice, a.size,
+                a.music, a.logo, a.stock, not a.no_captions, a.resolution))
