@@ -1,6 +1,8 @@
 name: Render Video On Demand
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       script:
