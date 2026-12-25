@@ -156,5 +156,32 @@ def generate_voiceover_with_captions(text: str, output="outputs/voiceover.mp3",
     else:
         boundaries = asyncio.run(_save_speech_and_boundaries(
             cleaned, audio, voice or EDGE_VOICE_PRESETS[language], rate, volume))
-    subtitle = _write_word_srt(boundaries, Path(subtitle_output))
+
+    # Some Edge voices/regions return audio but no WordBoundary events.
+    # Keep captions usable by estimating chunk timing from the actual audio duration.
+    if not boundaries:
+        import subprocess
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+             "-of", "default=noprint_wrappers=1:nokey=1", str(audio)],
+            capture_output=True, text=True, check=True,
+        )
+        duration = float(probe.stdout.strip())
+        tokens = cleaned.split()
+        if not tokens or duration <= 0:
+            raise RuntimeError("Cannot create captions: empty text or invalid audio duration.")
+        chunk_size = 3 if language == "bn" else 5
+        chunks = [tokens[i:i + chunk_size] for i in range(0, len(tokens), chunk_size)]
+        boundaries = []
+        cursor = 0.0
+        for index, chunk in enumerate(chunks):
+            end = duration * (index + 1) / len(chunks)
+            boundaries.append({
+                "text": " ".join(chunk),
+                "start": cursor,
+                "duration": max(0.08, end - cursor),
+            })
+            cursor = end
+
+    subtitle = _write_word_srt(boundaries, Path(subtitle_output), words_per_caption=1)
     return str(audio), subtitle
