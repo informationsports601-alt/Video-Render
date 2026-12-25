@@ -74,8 +74,12 @@ class VideoEditor:
         filters = [f"scale={w}:{h}:force_original_aspect_ratio=increase",
                    f"crop={w}:{h}", "setsar=1"]
         if self.subtitle:
-            sub = str(Path(self.subtitle).resolve()).replace("\\", "/").replace(":", "\\:")
-            filters.append("subtitles=" + sub)
+            subtitle_file = Path(self.subtitle).resolve()
+            if subtitle_file.is_file() and subtitle_file.stat().st_size > 0:
+                sub = str(subtitle_file).replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+                filters.append("subtitles=filename='" + sub + "':charenc=UTF-8")
+            else:
+                print(f"Subtitle file missing or empty; exporting without captions: {subtitle_file}")
         graph = ["[0:v]" + ",".join(filters) + "[vbase]"]
         video_out = "[vbase]"
         if logo_idx is not None:
