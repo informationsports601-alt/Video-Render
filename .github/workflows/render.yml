@@ -61,11 +61,11 @@ jobs:
           pip install -r requirements.txt
       - name: Render video
         env:
-          VIDEO_SCRIPT: ${{ inputs.script }}
-          LANGUAGE: ${{ inputs.language }}
-          SIZE: ${{ inputs.size }}
-          RESOLUTION: ${{ inputs.resolution }}
-          SOURCE: ${{ inputs.source }}
+          VIDEO_SCRIPT: ${{ inputs.script || 'Create a cinematic vertical introduction to the Video Render project, showing animated editing timelines, video frames, and a finished social media reel.' }}
+          LANGUAGE: ${{ inputs.language || 'bn' }}
+          SIZE: ${{ inputs.size || '9:16' }}
+          RESOLUTION: ${{ inputs.resolution || '1080p' }}
+          SOURCE: ${{ inputs.source || 'local' }}
           MUSIC_PATH: ${{ inputs.music_path }}
           LOGO_PATH: ${{ inputs.logo_path }}
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
