@@ -1,10 +1,9 @@
-"""Script-to-reel pipeline: local animation or optional Runway AI video, TTS and captions."""
+"""Script-to-reel pipeline: local animation or optional Runway AI, TTS and captions."""
 import argparse
 from pathlib import Path
 from generator import script_to_reel
-from tts import generate_voiceover
+from tts import generate_voiceover_with_captions
 from editor import VideoEditor
-from captions import make_srt
 
 
 def read_script(value):
@@ -49,9 +48,12 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
     if voiceover:
         voice_path = str(out.with_suffix(".voice.mp3"))
         try:
-            generate_voiceover(content, voice_path, language)
             if captions:
-                subtitle_path = make_srt(content, voice_path, str(out.with_suffix(".srt")))
+                voice_path, subtitle_path = generate_voiceover_with_captions(
+                    content, voice_path, str(out.with_suffix(".srt")), language)
+            else:
+                from tts import generate_voiceover
+                generate_voiceover(content, voice_path, language)
         except Exception as exc:
             print(f"Voiceover/caption generation unavailable: {exc}")
             voice_path = None
