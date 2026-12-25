@@ -63,6 +63,31 @@ def footage_query(scene):
         return "Bangkok Thailand skyline street city aerial"
     return "Thailand tropical travel resort longtail boat aerial"
 
+
+def get_pixabay_video(query, api_key, target):
+    response = requests.get(
+        "https://pixabay.com/api/videos/",
+        params={"key": api_key, "q": query, "per_page": 20, "safesearch": "true"},
+        timeout=45,
+    )
+    response.raise_for_status()
+    hits = response.json().get("hits", [])
+    if not hits:
+        raise RuntimeError(f"No Pixabay video found for: {query}")
+    def quality(hit):
+        videos = hit.get("videos", {})
+        return max((v.get("width", 0) * v.get("height", 0) for v in videos.values()), default=0)
+    hits.sort(key=quality, reverse=True)
+    videos = hits[0].get("videos", {})
+    chosen = videos.get("large") or videos.get("medium") or videos.get("small")
+    if not chosen or not chosen.get("url"):
+        raise RuntimeError("Pixabay returned no downloadable MP4")
+    media = requests.get(chosen["url"], timeout=120)
+    media.raise_for_status()
+    target.write_bytes(media.content)
+    if target.stat().st_size < 10000:
+        raise RuntimeError("Downloaded Pixabay clip is unexpectedly small")
+
 def get_commons_video(query, target):
     # Wikimedia Commons public API; no API key required.
     response = requests.get(
@@ -131,7 +156,16 @@ def render(body, output):
 
         query = footage_query(scene)
         print(f"Searching free Commons footage for scene {i+1}: {query}")
-        get_commons_video(query, stock)
+        pixabay_key = os.environ.get("PIXABAY_API_KEY", "").strip()
+        if pixabay_key:
+            try:
+                get_pixabay_video(query, pixabay_key, stock)
+                print("Stock source: Pixabay")
+            except Exception as exc:
+                print(f"Pixabay unavailable ({exc}); trying Wikimedia Commons")
+                get_commons_video(query, stock)
+        else:
+            get_commons_video(query, stock)
         asyncio.run(make_voice(scene["voice"] or scene["overlay"], voice))
         overlay_text = scene["overlay"] or scene["title"]
         overlay.write_text("\\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
