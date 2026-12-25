@@ -74,7 +74,7 @@ class VideoEditor:
         filters = [f"scale={w}:{h}:force_original_aspect_ratio=increase",
                    f"crop={w}:{h}", "setsar=1"]
         if self.subtitle:
-            sub = self.subtitle.replace("\\", "/").replace(":", "\\:")
+            sub = str(Path(self.subtitle).resolve()).replace("\\", "/").replace(":", "\\:")
             filters.append("subtitles=" + sub)
         graph = ["[0:v]" + ",".join(filters) + "[vbase]"]
         video_out = "[vbase]"
