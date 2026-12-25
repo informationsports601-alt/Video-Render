@@ -156,13 +156,13 @@ def build_alternative_stock_montage(script, output="outputs/stock_montage.mp4",
     if aspect not in dimensions:
         raise ValueError("Unsupported aspect ratio")
     if provider in ("pixabay", "pexels"):
-        queries = [p.strip() for p in re.split(r"(?<=[.!?।])\\s+", script) if p.strip()][:8]
+        queries = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", script) if p.strip()][:8]
         if not queries:
             queries = [script]
         clips = []
         searcher = search_pixabay_videos if provider == "pixabay" else search_pexels_videos
         for query in queries:
-            words = re.findall(r"[\\w\\u0980-\\u09FF]+", query)
+            words = re.findall(r"[\w\u0980-\u09FF]+", query)
             clips.extend(searcher(" ".join(words[:7]) or query[:80],
                                   orientation="vertical" if provider == "pixabay" and aspect == "9:16"
                                   else "horizontal" if provider == "pixabay" and aspect == "16:9"
