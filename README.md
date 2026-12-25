@@ -1,109 +1,41 @@
-# Video-Render
+# ShohorFly Europe Tour Reel Renderer
 
-A Python toolkit for generating and editing short videos in Bangla and English.
+Procedural motion-graphics renderer for a 30-second vertical (9:16) Instagram Reel promoting the ShohorFly International Europe Tour Package (Italy, France, Switzerland).
 
-## Features
+## What it does
 
-- Text to video
-- Image to video
-- Script to reel
-- Bangla and English neural voice generation
-- Trim and merge
-- Background music
-- Bangla/English subtitles
-- Transitions and filters
-- Logo and watermark
-- Export in `9:16`, `16:9`, or `1:1`
-- Flask web interface
+- Generates animated gradient backgrounds with light blobs, film grain, vignette, and contrast grade.
+- Animates text with slide, fade, scale, and typewriter effects.
+- Crossfades between scenes; cuts land on a 0.5 s beat grid (120 BPM).
+- Synthesizes the audio track: kick, hi-hat, pad chords, whoosh transitions, and a price chime, with no external assets.
+- Pipes raw frames into FFmpeg (libx264 + AAC).
 
-## Installation
+## Files
 
-Install FFmpeg first, then the Python dependencies:
+- `reel.py`: 1080x1920 master renderer, scene definitions, and audio generator.
+- `render4k.py`: renders the same frames and upscales them to 2160x3840 (4K).
+
+## Usage
 
 ```bash
-sudo apt-get update
-sudo apt-get install -y ffmpeg
-pip install -r requirements.txt
+pip install numpy pillow
+sudo apt install ffmpeg fonts-dejavu-core
+
+python3 reel.py audio                    # writes audio.wav
+python3 reel.py seg 0 900 master.mp4     # 1080p video only
+python3 render4k.py 0 900 out_4k.mp4     # 4K video only (slow on one CPU)
+
+ffmpeg -i out_4k.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest final.mp4
 ```
 
-## CLI
+Long renders can be split into segments and joined with the FFmpeg concat demuxer.
 
-```bash
-python main.py text --text "স্বাগতম" --output output.mp4
-python main.py image --image photo.jpg --duration 10 --output output.mp4
-python main.py script --script script.txt --output reel.mp4 --size 9:16
-python main.py edit --input input.mp4 --output final.mp4 --start 0 --end 15 --music bg.mp3 --size 9:16
-```
+## Limits
 
-### Generate a voiceover
+- No real footage, voiceover, or licensed music is included. Scenes use generated graphics and text only.
+- 4K is an upscale of the 1080p master, not a native 4K render.
+- MP4 outputs are not stored in this repo because they exceed GitHub's file size limits; publish them as Releases.
 
-The `voiceover` command uses Microsoft Edge neural TTS via `edge-tts`.
-An internet connection is required while generating the MP3.
+## Editing the reel
 
-```bash
-python main.py voiceover --text "আপনার ভ্রমণ শুরু হোক আজই" --language bn --output outputs/voiceover.mp3
-python main.py voiceover --text "Discover Europe with ShohorFly" --language en --output outputs/voiceover-en.mp3
-```
-
-Default voices:
-- Bangla: `bn-BD-NabanitaNeural`
-- English: `en-US-AriaNeural`
-
-Override the voice with `--voice VOICE_NAME`; adjust delivery with `--rate +5%` or `--volume +0%`.
-
-## Python example
-
-```python
-from editor import VideoEditor
-from tts import generate_voiceover
-
-voice_path = generate_voiceover(
-    "আপনার ভ্রমণ শুরু হোক আজই",
-    output="outputs/voiceover.mp3",
-    language="bn",
-)
-
-editor = VideoEditor("input.mp4")
-editor.trim(start=0, end=15)
-editor.add_music("bg_music.mp3")
-editor.add_subtitle("Bangla + English")
-editor.add_logo("logo.png")
-editor.add_transition("zoom")
-editor.export("final_reel.mp4", size="9:16")
-```
-
-## Web interface
-
-```bash
-python app.py
-```
-
-Open `http://localhost:5000`.
-
-## Render from a GitHub issue
-
-Once the GitHub Actions workflow is available on the default branch, put the script
-in an issue body and optionally add settings on separate lines:
-
-```text
-language: bn
-size: 9:16
-duration: 10
-
-এখানে আপনার ভিডিওর স্ক্রিপ্ট লিখুন।
-```
-
-Comment `/render` on the issue. The workflow posts a link to the run, where the
-MP4 artifact can be downloaded for 7 days.
-
-## ShohorFly stock-footage Reel workflow
-
-The issue-comment renderer uses:
-- Pexels stock-video search/download for each scene.
-- Microsoft Edge neural Bengali (Bangladesh) female voice: `bn-BD-NabanitaNeural`.
-- Bengali text overlays with Noto Sans Bengali and FFmpeg.
-- Vertical 9:16 output by default.
-
-Stock footage is searched from Wikimedia Commons using its public API; no API key is required.
-Individual media files may have attribution or license requirements; review the selected
-file metadata before external commercial publication.
+Scene text, colours, and timings are in the `s_*` functions and the `SC` list in `reel.py`. Audio chords and cut times are in `audio()`.
