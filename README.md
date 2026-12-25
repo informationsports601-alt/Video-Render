@@ -8,7 +8,7 @@ A local-first toolkit for animated Reels, image motion graphics, optional Runway
 - Animated text and image-based videos (9:16, 16:9, 1:1).
 - Bangla/English ElevenLabs voiceover (when configured), with automatic Edge TTS fallback.
 - Estimated timed subtitle chunks generated from narration duration.
-- Optional stock footage: Pixabay API search/download; local Coverr and Mixkit clips.
+- Optional stock footage: Pexels/Pixabay API search/download; validated local Coverr and Mixkit clips.
 - FFmpeg finishing: crop, subtitle burn-in, logo overlay, narration/music mix and 1080p/4K output.
 - Existing ShohorFly sample renderers: `reel.py` and `render4k.py`.
 
@@ -37,11 +37,17 @@ python pipeline.py --script "ইতালি, ফ্রান্স ও সু�
 # Add music and a logo; export 4K (upscaled from generated/source footage)
 python pipeline.py --script script.txt --language bn --music assets/music.mp3 --logo assets/logo.png --resolution 4k\n\n# Use ElevenLabs explicitly (requires ELEVENLABS_API_KEY)\npython pipeline.py --script script.txt --language bn --tts-provider elevenlabs
 
-# Try Pixabay video search (requires PIXABAY_API_KEY)
+# Pexels video search (requires PEXELS_API_KEY)
+export PEXELS_API_KEY="your-key"
+python pipeline.py --script script.txt --stock --stock-provider pexels
+
+# Pixabay video search (requires PIXABAY_API_KEY)
 export PIXABAY_API_KEY="your-key"
 python pipeline.py --script script.txt --stock --stock-provider pixabay
 
-# Manually download Coverr/Mixkit MP4s into assets/stock/coverr/ or assets/stock/mixkit/
+# Coverr and Mixkit: download MP4s from official sites, then validate/register them
+python register_stock.py --provider coverr --source-url "PASTE_CLIP_PAGE_URL"
+python register_stock.py --provider mixkit --source-url "PASTE_CLIP_PAGE_URL"
 python pipeline.py --script script.txt --stock --stock-provider coverr
 python pipeline.py --script script.txt --stock --stock-provider mixkit
 
@@ -51,9 +57,10 @@ python pipeline.py --script "A cinematic journey begins." --no-voice --no-captio
 
 ## Stock footage
 
-- **Pixabay:** set `PIXABAY_API_KEY`; searches and downloads stock videos using the Pixabay video API.
-- **Coverr / Mixkit:** no public search API is assumed. Manually download clips from the official sites, review the current license, and place MP4 files in `assets/stock/coverr/` or `assets/stock/mixkit/`.
-- **local:** combines MP4 files from both local folders.
+- **Pexels:** set `PEXELS_API_KEY`; searches and downloads videos using the Pexels API.
+- **Pixabay:** set `PIXABAY_API_KEY`; searches and downloads videos using the Pixabay API.
+- **Coverr / Mixkit:** this project does not scrape these sites or claim an unofficial API. Download MP4s from their official pages, review each clip's license, then run `register_stock.py --provider coverr|mixkit --source-url "clip page URL"`. The tool validates MP4 video streams with ffprobe and writes a source manifest.
+- **local:** combines MP4 files from the Coverr and Mixkit folders, including nested folders.
 
 Example: `python pipeline.py --script script.txt --stock --stock-provider pixabay`. Review selected footage and license terms before commercial use. If stock retrieval fails, the pipeline falls back to animated graphics.
 
