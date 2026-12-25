@@ -64,6 +64,26 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
             else:
                 from tts import generate_voiceover
                 generate_voiceover(content, voice_path, language, provider=tts_provider)
+            # Reject incomplete/non-audio files before handing them to FFmpeg.
+            import subprocess
+            probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-select_streams", "a:0",
+                 "-show_entries", "stream=codec_name", "-of", "default=nw=1:nk=1", voice_path],
+                capture_output=True, text=True)
+            if probe.returncode != 0 or not probe.stdout.strip():
+                print("Generated voiceover is not a readable audio stream; retrying with Edge TTS save().")
+                from tts import generate_voiceover
+                try:
+                    Path(voice_path).unlink(missing_ok=True)
+                except OSError:
+                    pass
+                generate_voiceover(content, voice_path, language, provider="edge")
+                retry = subprocess.run(
+                    ["ffprobe", "-v", "error", "-select_streams", "a:0",
+                     "-show_entries", "stream=codec_name", "-of", "default=nw=1:nk=1", voice_path],
+                    capture_output=True, text=True)
+                if retry.returncode != 0 or not retry.stdout.strip():
+                    raise RuntimeError("Edge TTS retry did not produce a valid audio stream: " + retry.stderr[-500:])
         except Exception as exc:
             print(f"Voiceover/caption generation unavailable: {exc}")
             voice_path = None
