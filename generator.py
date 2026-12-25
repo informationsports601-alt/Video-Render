@@ -73,6 +73,10 @@ def image_to_video(image, output="outputs/image.mp4", duration=5, size="9:16"):
 
 def script_to_reel(script, output="outputs/reel.mp4", size="9:16", language="bn"):
     p=Path(script)
-    content=p.read_text(encoding="utf-8") if p.exists() else script
+    try:
+        is_file=p.is_file() and len(script)<240
+    except OSError:
+        is_file=False
+    content=p.read_text(encoding="utf-8") if is_file else script
     duration=max(8,min(60,len(content.split())//2+5))
     return _render_frames(content,output,duration,size)
