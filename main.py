@@ -3,6 +3,7 @@ from pathlib import Path
 
 from editor import VideoEditor
 from generator import image_to_video, script_to_reel, text_to_video
+from tts import generate_voiceover
 
 
 def main():
@@ -28,6 +29,14 @@ def main():
     script.add_argument("--size", choices=["9:16", "16:9", "1:1"], default="9:16")
     script.add_argument("--language", choices=["bn", "en"], default="bn")
 
+    voice = sub.add_parser("voiceover", help="Generate a Bangla or English MP3 voiceover")
+    voice.add_argument("--text", required=True)
+    voice.add_argument("--output", default="outputs/voiceover.mp3")
+    voice.add_argument("--language", choices=["bn", "en"], default="bn")
+    voice.add_argument("--voice")
+    voice.add_argument("--rate", default="+0%")
+    voice.add_argument("--volume", default="+0%")
+
     edit = sub.add_parser("edit")
     edit.add_argument("--input", required=True)
     edit.add_argument("--output", default="outputs/final.mp4")
@@ -47,6 +56,8 @@ def main():
         print(image_to_video(args.image, args.output, args.duration, args.size))
     elif args.command == "script":
         print(script_to_reel(args.script, args.output, args.size, args.language))
+    elif args.command == "voiceover":
+        print(generate_voiceover(args.text, args.output, args.language, args.voice, args.rate, args.volume))
     else:
         editor = VideoEditor(args.input).trim(args.start, args.end)
         if args.music:
