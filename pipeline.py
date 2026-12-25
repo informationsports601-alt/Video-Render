@@ -79,7 +79,7 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
     if subtitle_path:
         editor.add_subtitle(subtitle_path)
     final = out.with_name(out.stem + "_final" + out.suffix)
-    return editor.export(str(final), aspect, resolution)
+    return editor.export(str(final), size=aspect, resolution=resolution)
 
 
 if __name__ == "__main__":
