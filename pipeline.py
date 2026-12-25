@@ -19,7 +19,7 @@ def read_script(value):
 def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
           aspect="9:16", music=None, logo=None, use_stock=False, captions=True,
           resolution="1080p", ai_video=False, ai_model="seedance2_5", ai_duration=5,
-          ai_scenes=False, max_scenes=6):
+          ai_scenes=False, max_scenes=6, stock_provider="pexels"):
     content = read_script(script)
     if not content:
         raise ValueError("Script is empty")
@@ -92,7 +92,7 @@ if __name__ == "__main__":
     ap.add_argument("--resolution", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--music")
     ap.add_argument("--logo")
-    ap.add_argument("--stock", action="store_true", help="Use Pexels; requires PEXELS_API_KEY")
+    ap.add_argument("--stock", action="store_true", help="Use stock footage provider")\n    ap.add_argument("--stock-provider", choices=["pexels", "pixabay", "coverr", "mixkit", "local"], default="pexels", help="Pixabay requires PIXABAY_API_KEY; Coverr/Mixkit use manually downloaded local MP4s")
     ai = ap.add_mutually_exclusive_group()
     ai.add_argument("--ai-video", action="store_true", help="One Runway AI clip; billable")
     ai.add_argument("--ai-scenes", action="store_true", help="One Runway clip per scene; multiple billable generations")
@@ -102,4 +102,4 @@ if __name__ == "__main__":
     a = ap.parse_args()
     print(build(a.script, a.output, a.language, not a.no_voice, a.size,
                 a.music, a.logo, a.stock, not a.no_captions, a.resolution,
-                a.ai_video, a.ai_model, a.ai_duration, a.ai_scenes, a.max_scenes))
+                a.ai_video, a.ai_model, a.ai_duration, a.ai_scenes, a.max_scenes, a.stock_provider))
