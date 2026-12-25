@@ -30,7 +30,7 @@ on:
         required: true
         default: "local"
         type: choice
-        options: [local, pexels, runway_single, runway_scenes]
+        options: [local, pixabay, coverr, mixkit, runway_single, runway_scenes]
       music_path:
         description: "Optional music file path in repository"
         required: false
@@ -66,7 +66,6 @@ jobs:
           SOURCE: ${{ inputs.source }}
           MUSIC_PATH: ${{ inputs.music_path }}
           LOGO_PATH: ${{ inputs.logo_path }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
         run: |
           set -euo pipefail
@@ -75,9 +74,8 @@ jobs:
           if [[ -n "$MUSIC_PATH" ]]; then args+=(--music "$MUSIC_PATH"); fi
           if [[ -n "$LOGO_PATH" ]]; then args+=(--logo "$LOGO_PATH"); fi
           case "$SOURCE" in
-            pexels)
-              if [[ -z "$PEXELS_API_KEY" ]]; then echo "Missing PEXELS_API_KEY repository secret"; exit 1; fi
-              args+=(--stock)
+            pixabay|coverr|mixkit)
+              args+=(--stock --stock-provider "$SOURCE")
               ;;
             runway_single)
               if [[ -z "$RUNWAYML_API_SECRET" ]]; then echo "Missing RUNWAYML_API_SECRET repository secret"; exit 1; fi
