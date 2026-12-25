@@ -183,7 +183,7 @@ def render(body, output):
         overlay_text = scene["overlay"] or scene["title"]
         overlay.write_text("\n".join(textwrap.wrap(overlay_text, width=22 if size == "9:16" else 34)), encoding="utf-8")
         # Banglish overlays use Latin glyphs; use DejaVu Sans even when narration is Bengali.
-        overlay_font_language = "en" if all(ord(ch) < 128 for ch in overlay_text) else language
+        overlay_font_language = language if re.search(r"[\\u0980-\\u09FF]", overlay_text) else "en"
         font = find_overlay_font(overlay_font_language)
         animation = i % 3
         if animation == 0:
