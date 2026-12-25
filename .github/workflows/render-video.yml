@@ -31,7 +31,6 @@ jobs:
       - name: Render scene-based video
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
         run: python3 scripts/render_issue.py outputs/issue-render.mp4
 
       - name: Upload video artifact
