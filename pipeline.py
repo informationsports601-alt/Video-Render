@@ -27,18 +27,20 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
         raise ValueError("Choose either --ai-video or --ai-scenes, not both")
     out = Path(output)
     out.parent.mkdir(parents=True, exist_ok=True)
-    visual = out.with_name(out.stem + "_visual.mp4")
-    video = script_to_reel(content, str(visual), aspect, language)
-
     if ai_video or ai_scenes:
         from runway_video import generate_text_video, generate_storyboard_video
-        ratio = {"9:16": "720:1280", "16:9": "1280:720", "1:1": "720:720"}[aspect]
+        if aspect == "1:1":
+            raise ValueError("Runway Seedance 2.5 text-to-video supports 9:16 or 16:9 in this adapter")
+        ratio = {"9:16": "720:1280", "16:9": "1280:720"}[aspect]
         ai_clip = out.with_name(out.stem + ("_storyboard.mp4" if ai_scenes else "_ai.mp4"))
         if ai_scenes:
             video = generate_storyboard_video(
                 content, str(ai_clip), ai_model, ratio, ai_duration, max_scenes)
         else:
             video = generate_text_video(content, str(ai_clip), ai_model, ratio, ai_duration)
+    else:
+        visual = out.with_name(out.stem + "_visual.mp4")
+        video = script_to_reel(content, str(visual), aspect, language)
 
     if use_stock and not (ai_video or ai_scenes):
         try:
