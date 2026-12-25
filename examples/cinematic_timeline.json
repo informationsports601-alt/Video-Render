@@ -1,0 +1,33 @@
+{
+  "format": "9:16",
+  "fps": 30,
+  "language": "bn",
+  "scenes": [
+    {
+      "source": "media/scene-01.mp4",
+      "duration": 5,
+      "voiceover": "media/voice-01.mp3",
+      "overlay": {
+        "text": "আপনার পরবর্তী ভ্রমণ শুরু হোক",
+        "position": "lower-third",
+        "animation": "rise",
+        "font_size": 58
+      },
+      "sfx": [
+        {"path": "media/whoosh.wav", "at": 0.2, "volume": 0.3}
+      ]
+    },
+    {
+      "source": "media/scene-02.mp4",
+      "duration": 5,
+      "voiceover": "media/voice-02.mp3",
+      "overlay": {
+        "text": "DISCOVER MORE. TRAVEL BETTER.",
+        "position": "center",
+        "animation": "slide-left",
+        "font_size": 64
+      }
+    }
+  ],
+  "music": {"path": "media/music.mp3", "volume": 0.16}
+}
