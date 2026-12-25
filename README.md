@@ -49,7 +49,7 @@ python pipeline.py --script "A cinematic journey begins." --no-voice --no-captio
 Set `PEXELS_API_KEY` in the environment. The montage searches for clips using each script sentence, downloads and assembles an ordered montage. Search results may not perfectly match the meaning; review clips and follow Pexels' license/API terms before commercial use.
 
 ## Audio and caption notes
-Narration is generated using Edge TTS and needs an internet connection. Subtitle chunks are estimated proportionally from narration duration; they are not phoneme-accurate or word-level forced alignment. Background music is mixed at a lower volume under the narration, but advanced sidechain ducking is not implemented.
+Narration is generated using Edge TTS and needs an internet connection. Captions use Edge TTS word-boundary events to align subtitle chunks to the generated narration (boundary quality can vary; this is not a separate forced-alignment model). When narration and music are both present, FFmpeg sidechain compression ducks music under speech.
 
 ## 4K note
 The editor can export 2160x3840 (vertical) or 3840x2160 (landscape) by upscaling. This increases pixel dimensions but does not create native 4K source detail.
