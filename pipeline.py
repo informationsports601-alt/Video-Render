@@ -18,22 +18,29 @@ def read_script(value):
 
 def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
           aspect="9:16", music=None, logo=None, use_stock=False, captions=True,
-          resolution="1080p", ai_video=False, ai_model="seedance2_5", ai_duration=5):
+          resolution="1080p", ai_video=False, ai_model="seedance2_5", ai_duration=5,
+          ai_scenes=False, max_scenes=6):
     content = read_script(script)
     if not content:
         raise ValueError("Script is empty")
+    if ai_video and ai_scenes:
+        raise ValueError("Choose either --ai-video or --ai-scenes, not both")
     out = Path(output)
     out.parent.mkdir(parents=True, exist_ok=True)
     visual = out.with_name(out.stem + "_visual.mp4")
     video = script_to_reel(content, str(visual), aspect, language)
 
-    if ai_video:
-        from runway_video import generate_text_video
+    if ai_video or ai_scenes:
+        from runway_video import generate_text_video, generate_storyboard_video
         ratio = {"9:16": "720:1280", "16:9": "1280:720", "1:1": "720:720"}[aspect]
-        ai_clip = out.with_name(out.stem + "_ai.mp4")
-        video = generate_text_video(content, str(ai_clip), ai_model, ratio, ai_duration)
+        ai_clip = out.with_name(out.stem + ("_storyboard.mp4" if ai_scenes else "_ai.mp4"))
+        if ai_scenes:
+            video = generate_storyboard_video(
+                content, str(ai_clip), ai_model, ratio, ai_duration, max_scenes)
+        else:
+            video = generate_text_video(content, str(ai_clip), ai_model, ratio, ai_duration)
 
-    if use_stock and not ai_video:
+    if use_stock and not (ai_video or ai_scenes):
         try:
             from stock_footage import build_stock_montage
             stock_video = out.with_name(out.stem + "_stock.mp4")
@@ -84,10 +91,13 @@ if __name__ == "__main__":
     ap.add_argument("--music")
     ap.add_argument("--logo")
     ap.add_argument("--stock", action="store_true", help="Use Pexels; requires PEXELS_API_KEY")
-    ap.add_argument("--ai-video", action="store_true", help="Generate a real AI clip with Runway; billable")
+    ai = ap.add_mutually_exclusive_group()
+    ai.add_argument("--ai-video", action="store_true", help="One Runway AI clip; billable")
+    ai.add_argument("--ai-scenes", action="store_true", help="One Runway clip per scene; multiple billable generations")
     ap.add_argument("--ai-model", default="seedance2_5")
-    ap.add_argument("--ai-duration", type=int, default=5)
+    ap.add_argument("--ai-duration", type=int, default=5, help="Seconds per AI clip")
+    ap.add_argument("--max-scenes", type=int, default=6)
     a = ap.parse_args()
     print(build(a.script, a.output, a.language, not a.no_voice, a.size,
                 a.music, a.logo, a.stock, not a.no_captions, a.resolution,
-                a.ai_video, a.ai_model, a.ai_duration))
+                a.ai_video, a.ai_model, a.ai_duration, a.ai_scenes, a.max_scenes))
