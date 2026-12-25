@@ -214,7 +214,7 @@ def render(body, output):
         if animation == 0:
             title_motion = "x=(w-text_w)/2:y=h*0.70-text_h/2+if(lt(t\\,0.55)\\,(1-t/0.55)*90\\,0):alpha=min(1\\,t/0.45)"
         elif animation == 1:
-            title_motion = "x=(w-text_w)/2:y=h*0.70-text_h/2:fontsize=if(lt(t\\,0.40)\\,42+22*t/0.40\\,64):alpha=min(1\\,t/0.30)"
+            title_motion = "x=(w-text_w)/2:y=h*0.70-text_h/2+if(lt(t\\,0.40)\\,(1-t/0.40)*28\\,0):alpha=min(1\\,t/0.30)"
         else:
             title_motion = "x=(w-text_w)/2+if(lt(t\\,0.50)\\,(1-t/0.50)*w*0.16\\,0):y=h*0.70-text_h/2:alpha=min(1\\,t/0.40)"
         # Scale/crop real stock footage, animated title, and natural female Bangla narration.
