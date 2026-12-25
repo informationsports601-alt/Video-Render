@@ -19,7 +19,7 @@ def read_script(value):
 def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
           aspect="9:16", music=None, logo=None, use_stock=False, captions=True,
           resolution="1080p", ai_video=False, ai_model="seedance2_5", ai_duration=5,
-          ai_scenes=False, max_scenes=6, stock_provider="pexels"):
+          ai_scenes=False, max_scenes=6, stock_provider="pixabay"):
     content = read_script(script)
     if not content:
         raise ValueError("Script is empty")
@@ -45,13 +45,9 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
     if use_stock and not (ai_video or ai_scenes):
         try:
             stock_video = out.with_name(out.stem + "_stock.mp4")
-            if stock_provider == "pexels":
-                from stock_footage import build_stock_montage
-                candidate = build_stock_montage(content, str(stock_video), aspect)
-            else:
-                from stock_sources import build_alternative_stock_montage
-                candidate = build_alternative_stock_montage(
-                    content, str(stock_video), aspect, provider=stock_provider)
+            from stock_sources import build_alternative_stock_montage
+            candidate = build_alternative_stock_montage(
+                content, str(stock_video), aspect, provider=stock_provider)
             if candidate:
                 video = candidate
         except Exception as exc:
@@ -98,7 +94,7 @@ if __name__ == "__main__":
     ap.add_argument("--music")
     ap.add_argument("--logo")
     ap.add_argument("--stock", action="store_true", help="Use stock footage provider")
-    ap.add_argument("--stock-provider", choices=["pexels", "pixabay", "coverr", "mixkit", "local"], default="pexels", help="Pixabay requires PIXABAY_API_KEY; Coverr/Mixkit use manually downloaded local MP4s")
+    ap.add_argument("--stock-provider", choices=["pixabay", "coverr", "mixkit", "local"], default="pixabay", help="Pixabay requires PIXABAY_API_KEY; Coverr/Mixkit use manually downloaded local MP4s")
     ai = ap.add_mutually_exclusive_group()
     ai.add_argument("--ai-video", action="store_true", help="One Runway AI clip; billable")
     ai.add_argument("--ai-scenes", action="store_true", help="One Runway clip per scene; multiple billable generations")
