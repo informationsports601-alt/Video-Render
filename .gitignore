@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+uploads/
+outputs/
+*.mp4
+*.mov
+*.avi
+*.mp3
+*.wav
