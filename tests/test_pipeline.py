@@ -28,3 +28,17 @@ def test_word_boundary_srt(tmp_path):
     content = Path(result).read_text(encoding="utf-8")
     assert "00:00:00,000 --> 00:00:01,000" in content
     assert "Hello world" in content
+
+from runway_video import split_into_scenes
+
+
+def test_scene_split_preserves_all_sentences():
+    scenes = split_into_scenes("One shot. Two shot! Three shot?")
+    assert scenes == ["One shot.", "Two shot!", "Three shot?"]
+
+
+def test_scene_split_caps_scene_count():
+    scenes = split_into_scenes("One. Two. Three. Four. Five. Six. Seven.", max_scenes=3)
+    assert len(scenes) == 3
+    assert "One." in scenes[0]
+    assert "Seven." in scenes[-1]
