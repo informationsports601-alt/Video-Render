@@ -1,6 +1,6 @@
 # Video-Render — Local + AI Video Studio
 
-A local-first toolkit for animated Reels, image motion graphics, optional Runway text-to-video, Bangla/English narration, estimated subtitle timing, Pexels stock-footage montage and FFmpeg finishing.
+A local-first toolkit for animated Reels, image motion graphics, optional Runway text-to-video, Bangla/English narration, estimated subtitle timing, stock-footage montage and FFmpeg finishing.
 
 **Important distinction:** the built-in renderer creates motion-graphics animation; it does not generate photorealistic AI video. A hosted text-to-video model still needs a provider account/API key and may charge credits. No paid generation is silently triggered.
 
@@ -8,7 +8,7 @@ A local-first toolkit for animated Reels, image motion graphics, optional Runway
 - Animated text and image-based videos (9:16, 16:9, 1:1).
 - Bangla/English Edge TTS voiceover.
 - Estimated timed subtitle chunks generated from narration duration.
-- Optional stock footage: Pexels and Pixabay API search/download; local Coverr and Mixkit clips.
+- Optional stock footage: Pixabay API search/download; local Coverr and Mixkit clips.
 - FFmpeg finishing: crop, subtitle burn-in, logo overlay, narration/music mix and 1080p/4K output.
 - Existing ShohorFly sample renderers: `reel.py` and `render4k.py`.
 
@@ -37,10 +37,6 @@ python pipeline.py --script "ইতালি, ফ্রান্স ও সু�
 # Add music and a logo; export 4K (upscaled from generated/source footage)
 python pipeline.py --script script.txt --language bn --music assets/music.mp3 --logo assets/logo.png --resolution 4k
 
-# Try Pexels stock montage (requires PEXELS_API_KEY)
-export PEXELS_API_KEY="your-key"
-python pipeline.py --script script.txt --stock --stock-provider pexels
-
 # Try Pixabay video search (requires PIXABAY_API_KEY)
 export PIXABAY_API_KEY="your-key"
 python pipeline.py --script script.txt --stock --stock-provider pixabay
@@ -55,7 +51,6 @@ python pipeline.py --script "A cinematic journey begins." --no-voice --no-captio
 
 ## Stock footage
 
-- **Pexels:** set `PEXELS_API_KEY`; uses the existing Pexels search/download adapter.
 - **Pixabay:** set `PIXABAY_API_KEY`; searches and downloads stock videos using the Pixabay video API.
 - **Coverr / Mixkit:** no public search API is assumed. Manually download clips from the official sites, review the current license, and place MP4 files in `assets/stock/coverr/` or `assets/stock/mixkit/`.
 - **local:** combines MP4 files from both local folders.
