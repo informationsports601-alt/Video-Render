@@ -37,7 +37,7 @@ def download_stock(query, output_dir="assets/stock", per_page=3):
 
 
 def _scene_queries(script):
-    parts = [p.strip() for p in re.split(r"(?<=[.!?।])\\s+", script) if p.strip()]
+    parts = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", script) if p.strip()]
     return parts[:8] or [script]
 
 
@@ -47,7 +47,7 @@ def build_stock_montage(script, output="outputs/stock_montage.mp4", aspect="9:16
     clips_dir.mkdir(parents=True, exist_ok=True)
     downloaded = []
     for query in queries:
-        words = re.findall(r"[\\w\\u0980-\\u09FF]+", query)
+        words = re.findall(r"[\w\u0980-\u09FF]+", query)
         downloaded.extend(download_stock(" ".join(words[:7]) or query[:80], str(clips_dir), 2))
     downloaded = list(dict.fromkeys(downloaded))
     if not downloaded:
@@ -67,7 +67,7 @@ def build_stock_montage(script, output="outputs/stock_montage.mp4", aspect="9:16
                         "-pix_fmt", "yuv420p", str(target)], check=True)
         prepared.append(target)
     listing = out.with_suffix(".concat.txt")
-    listing.write_text("".join(f"file '{p.resolve().as_posix()}'\\n" for p in prepared), encoding="utf-8")
+    listing.write_text("".join(f"file '{p.resolve().as_posix()}'\n" for p in prepared), encoding="utf-8")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
                     "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(out)], check=True)
     return str(out)
