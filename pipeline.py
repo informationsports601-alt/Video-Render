@@ -19,7 +19,7 @@ def read_script(value):
 def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
           aspect="9:16", music=None, logo=None, use_stock=False, captions=True,
           resolution="1080p", ai_video=False, ai_model="seedance2_5", ai_duration=5,
-          ai_scenes=False, max_scenes=6, stock_provider="pixabay"):
+          ai_scenes=False, max_scenes=6, stock_provider="pixabay", tts_provider="auto"):
     content = read_script(script)
     if not content:
         raise ValueError("Script is empty")
@@ -60,10 +60,10 @@ def build(script, output="outputs/reel.mp4", language="bn", voiceover=True,
         try:
             if captions:
                 voice_path, subtitle_path = generate_voiceover_with_captions(
-                    content, voice_path, str(out.with_suffix(".srt")), language)
+                    content, voice_path, str(out.with_suffix(".srt")), language, provider=tts_provider)
             else:
                 from tts import generate_voiceover
-                generate_voiceover(content, voice_path, language)
+                generate_voiceover(content, voice_path, language, provider=tts_provider)
         except Exception as exc:
             print(f"Voiceover/caption generation unavailable: {exc}")
             voice_path = None
@@ -88,7 +88,7 @@ if __name__ == "__main__":
     ap.add_argument("--output", default="outputs/animated_reel.mp4")
     ap.add_argument("--language", choices=["bn", "en"], default="bn")
     ap.add_argument("--no-voice", action="store_true")
-    ap.add_argument("--no-captions", action="store_true")
+    ap.add_argument("--no-captions", action="store_true")\n    ap.add_argument("--tts-provider", choices=["auto", "elevenlabs", "edge"], default="auto", help="auto uses ElevenLabs when ELEVENLABS_API_KEY is set; otherwise Edge TTS")
     ap.add_argument("--size", choices=["9:16", "16:9", "1:1"], default="9:16")
     ap.add_argument("--resolution", choices=["1080p", "4k"], default="1080p")
     ap.add_argument("--music")
@@ -104,4 +104,4 @@ if __name__ == "__main__":
     a = ap.parse_args()
     print(build(a.script, a.output, a.language, not a.no_voice, a.size,
                 a.music, a.logo, a.stock, not a.no_captions, a.resolution,
-                a.ai_video, a.ai_model, a.ai_duration, a.ai_scenes, a.max_scenes, a.stock_provider))
+                a.ai_video, a.ai_model, a.ai_duration, a.ai_scenes, a.max_scenes, a.stock_provider, a.tts_provider))
