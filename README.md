@@ -75,3 +75,16 @@ Keep using the built-in animation names, or use a parameterized object for custo
 }
 ```
 Use `entrance` values such as `fade`, `slide-up`, `drop`, `zoom`, `slide-left` and `slide-right`; tune duration, delay, distance and exit timing per scene. This makes combinations and variations data-driven instead of restricting creators to a short preset menu.
+
+
+## Using Claude with this repository
+
+This repository includes `CLAUDE.md` with project-specific instructions for Claude Code. It explains the existing render pipeline, stock-source rules, Bangla/English voiceover behavior, quality checks and Git safety.
+
+### Connect Claude
+1. In Claude, connect the GitHub integration and grant access to `informationsports601-alt/Video-Render`.
+2. Open the repository in Claude Code (or clone it into the Claude Code workspace).
+3. Ask Claude to read `CLAUDE.md` before making changes.
+4. For direct GitHub edits, ensure Claude's GitHub connection has write access. Review the diff and test report before merging.
+
+Claude connection is configured in Claude's own account/workspace; this repository does not contain personal access tokens or private credentials. The current renderer already supports optional Edge TTS for Bangla/English; install `edge-tts` and provide internet access in the render environment to use it. A connected GitHub repository alone does not provide a video-rendering machine or network access to stock providers.
