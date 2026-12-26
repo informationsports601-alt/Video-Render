@@ -9,7 +9,7 @@ This repository is the ShohorFly travel-Reel workspace. Core files:
 
 ## Visual source policy — PIXABAY ONLY
 
-Use licensed VIDEO footage from Pixabay. **Pexels is prohibited and must not be accessed or used.** If Pixabay has no suitable video, create a fully animated motion-graphics video with FFmpeg. **Do not use photos, still images or image slideshows as fallback.**
+Use licensed VIDEO footage from Pixabay and its official video CDN hosts only. If Pixabay has no suitable video, create a fully animated motion-graphics video with FFmpeg. **Do not use photos, still images or image slideshows as fallback.**
 
 ## Voiceover and text
 
