@@ -6,11 +6,17 @@ from .voice_generator import generate_voice
 
 def script_to_reel(script: str, output: str, size: str = "9:16",
                    language: str = "bn") -> str:
-    script_path = Path(script)
-    if script_path.is_file():
-        text = script_path.read_text(encoding="utf-8")
-    else:
-        text = script
+    # Treat long/multiline input as script text, not as a filesystem path.
+    # Path.is_file() can raise OSError (ENAMETOOLONG) for natural-language scripts.
+    text = script
+    if "\\n" not in script and len(script) < 240:
+        script_path = Path(script)
+        try:
+            if script_path.is_file():
+                text = script_path.read_text(encoding="utf-8")
+        except OSError:
+            # A value that is not a valid path is still valid inline script text.
+            text = script
     if not text.strip():
         raise ValueError("script cannot be empty")
 
