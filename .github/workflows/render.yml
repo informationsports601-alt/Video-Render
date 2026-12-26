@@ -2,7 +2,7 @@ name: Render Video On Demand
 
 on:
   push:
-    branches: [main]
+    branches: [main, reel-engine-fix]
   workflow_dispatch:
     inputs:
       config:
