@@ -28,11 +28,7 @@ jobs:
       - name: Install FFmpeg and Bangla fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-noto-core fonts-freefont-ttf
-          fc-list :lang=bn family | grep -qi "Noto Sans Bengali" || {
-            echo "No Bangla-capable font is installed."
-            exit 1
-          }
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-freefont-ttf fonts-dejavu-core
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -54,6 +50,17 @@ jobs:
           OUTPUT="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["output"])' "$CONFIG")"
           echo "config=$CONFIG" >> "$GITHUB_OUTPUT"
           echo "output=$OUTPUT" >> "$GITHUB_OUTPUT"
+      - name: Validate configured font
+        env:
+          CONFIG: ${{ steps.config.outputs.config }}
+        run: |
+          set -euo pipefail
+          LANGUAGE="$(python -c 'import json,os; print(json.load(open(os.environ["CONFIG"], encoding="utf-8")).get("language", "bn"))')"
+          if [[ "$LANGUAGE" == "bn" || "$LANGUAGE" == "both" ]]; then
+            fc-list :lang=bn family | grep -qi "Noto Sans Bengali"
+          elif [[ "$LANGUAGE" == "en" ]]; then
+            fc-list :lang=en family | grep -qi "DejaVu Sans"
+          fi
       - name: Render configured reel
         env:
           CONFIG: ${{ steps.config.outputs.config }}
