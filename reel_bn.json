@@ -10,6 +10,7 @@
     "bottom": "#8D315C",
     "glow": "#FFC078"
   },
+  "style_opacity": 0.35,
   "texture": {
     "layers": [
       "grain",
@@ -39,11 +40,11 @@
   "music": {
     "enabled": true,
     "style": "cinematic",
-    "volume": 0.18
+    "volume": 1.5
   },
   "sfx": {
     "enabled": true,
-    "volume": 0.55
+    "volume": 1.2
   },
   "stock_queries": [
     "cinematic travel destination aerial",
