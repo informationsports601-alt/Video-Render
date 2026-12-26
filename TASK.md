@@ -6,7 +6,7 @@ Create a 15–20 second, 9:16 (1080x1920) Santorini travel Reel for ShohorFly.
 
 ## Footage source policy — PIXABAY ONLY
 1. Search Pixabay for licensed VIDEO clips: Santorini sunset, Oia white houses, caldera sea view, Aegean boat.
-2. Pexels is explicitly prohibited. Do not access, search, download from, or use Pexels or its CDN.
+2. Pixabay is the only permitted stock-footage provider. Use only video files retrieved from Pixabay and its official video CDN hosts.
 3. Download 4–6 suitable Pixabay VIDEO clips into `assets/stock/downloads/`. Verify every file with ffprobe. Reject HTML, zero-byte, still-image, corrupt or non-video files.
 4. If Pixabay has no suitable downloadable video, DO NOT use any photos, still images, image slideshow, stock-photo montage or static picture. Instead create a fully animated motion-graphics video with FFmpeg: animated vector shapes, moving gradients, parallax-style geometric layers, animated route/map lines, wave patterns, kinetic typography and transitions. All visual elements must move; the result must be a video, not a sequence of still pictures.
 5. Never use paid, watermarked or unlicensed assets. Do not claim a clip is licensed unless its source page and license are verified.
