@@ -89,3 +89,16 @@ Rendered MP4, narration MP3 and subtitle files are written locally under `output
 ## Claude Code setup
 
 See [CLAUDE.md](CLAUDE.md) for repository-specific agent instructions and [STOCK_FOOTAGE_WORKFLOW.md](STOCK_FOOTAGE_WORKFLOW.md) for enabling cloud network access, configuring Pexels/Pixabay API secrets, and running the stock-footage-to-Reel workflow in Claude Code. Cloud network permissions must be configured in Claude's environment; repository files cannot grant internet access.
+
+
+## Automatic stock-provider fallback
+
+Run `python pipeline.py --script script.txt --stock --stock-provider auto` to try Pexels, Pixabay, local Coverr clips, local Mixkit clips, other local MP4s, and direct MP4 URLs in `STOCK_VIDEO_URLS`. Providers that lack keys, network access, or clips are skipped. If no footage source is available, the existing animated-graphics fallback remains unchanged.
+
+For direct MP4 URLs (only use clips you are authorized to download):
+```bash
+export STOCK_VIDEO_URLS="https://example.com/clip-one.mp4,https://example.com/clip-two.mp4"
+python pipeline.py --script script.txt --stock --stock-provider auto --resolution 1080p
+```
+
+Coverr and Mixkit continue to use clips downloaded manually from their official pages and placed in `assets/stock/coverr/` and `assets/stock/mixkit/`. This project does not scrape those sites or bypass their terms. Existing provider-specific commands remain supported.
