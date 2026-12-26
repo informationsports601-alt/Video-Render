@@ -201,7 +201,7 @@ def gradient_frame(t, w, h, seed=1, palette="ocean", texture="grain"):
             for i in range(max(1,int(texture_cfg.get("glow_count",4)))):
                 cx=int(w*(.15+.2*i)+math.sin(t*speed+i)*w*.1); cy=int(h*(.2+.18*i))
                 rr=int(w*float(texture_cfg.get("glow_scale",.18))*scale)
-                d.ellipse((cx-rr,cy-rr,cx+rr,cy+rr),fill=(*glowc,max(0,min(255,int(texture_cfg.get("glow_opacity",12)))))
+                d.ellipse((cx-rr,cy-rr,cx+rr,cy+rr),fill=(*glowc,max(0,min(255,int(texture_cfg.get("glow_opacity",12))))))
     return im
 
 def text_layer(scene, t, cfg):
@@ -211,13 +211,20 @@ def text_layer(scene, t, cfg):
     lines=[]
     if lang in ("bn","both") and scene.get("bn"): lines.append((scene["bn"],"bn"))
     if lang in ("en","both") and scene.get("en"): lines.append((scene["en"],"en"))
-    anim=scene.get("animation","fade")
+    anim_cfg=scene.get("animation","fade")
+    anim=(anim_cfg.get("type","custom") if isinstance(anim_cfg,dict) else (anim_cfg[0] if isinstance(anim_cfg,list) and anim_cfg else anim_cfg))
+    if not isinstance(anim,str): anim="fade"
+    custom_anim=anim_cfg if isinstance(anim_cfg,dict) else {}
     start=float(scene.get("start",0)); dur=max(.1,float(scene.get("end",start+3))-start)
-    p=max(0,min(1,(t-start)/min(.7,dur*.35)))
+    anim_duration=max(.05,float(custom_anim.get("duration",min(.7,dur*.35))))
+    delay=max(0.0,float(custom_anim.get("delay",0)))
+    p=max(0,min(1,(t-start-delay)/anim_duration))
     ease=1-(1-p)**3
-    fade_out=max(0.0,min(1.0,(float(scene.get("end",start+3))-t)/.38))
+    exit_duration=max(.05,float(custom_anim.get("exit_duration",.38)))
+    fade_out=max(0.0,min(1.0,(float(scene.get("end",start+3))-t)/exit_duration))
     alpha=int(255*min(1,p*3)*fade_out)
-    if anim=="fade": alpha=int(255*p*fade_out)
+    if anim=="fade" or custom_anim.get("entrance")=="fade": alpha=int(255*p*fade_out)
+    elif custom_anim: alpha=int(255*(p if custom_anim.get("entrance","fade")=="fade" else 1)*fade_out)
     elif anim in ("slide","pop","bounce","wipe","typewriter","zoom","glitch"): pass
     style=scene.get("style","modern")
     palettes={"ocean":(100,225,235),"sunset":(255,190,112),"emerald":(144,235,174),"sand":(255,218,157),"violet":(207,170,255),"mono":(235,240,245)}
@@ -227,8 +234,11 @@ def text_layer(scene, t, cfg):
     color=(255,255,255,alpha); accent=(*accent_rgb,alpha)
     sizes={"hero":78,"modern":62,"minimal":54,"bold":72}
     size=int(sizes.get(style,62)*(.72+.28*ease)) if anim in ("pop","zoom") else sizes.get(style,62)
-    y0=int(h*.43 + (1-ease)*150) if anim=="slide" else int(h*.43)
-    if anim=="zoom": y0 += int((1-ease)*70)
+    distance=float(custom_anim.get("distance",150))
+    entrance=custom_anim.get("entrance","slide-up" if anim=="slide" else anim)
+    y0=int(h*.43 + (1-ease)*distance) if entrance in ("slide","slide-up","rise","drop") else int(h*.43)
+    if entrance=="drop": y0=int(h*.43-(1-ease)*distance)
+    if anim=="zoom" or entrance=="zoom": y0 += int((1-ease)*float(custom_anim.get("zoom_distance",70)))
     if anim=="bounce": y0=int(h*.43-(1-ease)*math.sin(ease*math.pi)*130)
     line_gap=int(size*1.45)
     y=y0-(len(lines)-1)*line_gap//2
@@ -250,7 +260,7 @@ def text_layer(scene, t, cfg):
                 count=max(0,min(len(line),int(len(line)*p))); shown=line[:count]
             box=d.textbbox((0,0),shown,font=f,stroke_width=3)
             tw=box[2]-box[0]; x=(w-tw)//2
-            if anim=="slide": x += int((1-ease)*w*.3)
+            if anim=="slide" or entrance in ("slide-left","slide-right"): x += int((1-ease)*w*.3)*(1 if entrance!="slide-left" else -1)
             if anim=="glitch" and p < .9: x += int(math.sin(t*75+idx)*12*(1-p))
             if anim=="wipe":
                 # Clip reveal grows from the center.
