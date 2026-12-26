@@ -14,19 +14,26 @@ Create a 15–20 second, 9:16 (1080x1920) Santorini travel Reel for ShohorFly.
 ## Source manifest
 Write `assets/stock/sources.json` with provider, source page URL, creator, license URL and retrieval date for every downloaded Pixabay stock video. If animation fallback is used, record that the video was generated locally with FFmpeg and list the generated scenes/assets; do not invent stock source metadata.
 
-## Edit and audio requirements
-- Hook within the first 2 seconds; visual change or motion beat every 1.5–3 seconds.
-- Include readable Bangla AND English on-screen text, with safe margins for Reels.
-- Include a natural Bangla voiceover. Use an available local or configured TTS engine; save the generated narration audio as a project asset. Do not substitute silent text for voiceover.
+## Voiceover and on-screen text — BILINGUAL AND NATURAL
+- The voiceover MUST include both Bangla and English, blended naturally in conversational Banglish/code-switching. Do not make it sound like two separate robotic translations or word-for-word translated sentences.
+- Use fluent, locally natural Bangladeshi Bangla pronunciation and clear, idiomatic English phrases. Keep sentence rhythm, pauses and emphasis suitable for a real travel creator speaking to a Bangladeshi audience.
+- Write the narration like spoken language, not formal written copy. Avoid awkward literal translations, repetitive phrases, exaggerated sales language and unnatural pronunciation.
+- Use an available local or configured TTS engine/voice that can speak Bangla and English naturally. If one voice cannot handle both languages well, use compatible Bangla and English voice segments with consistent tone, pacing and loudness; make transitions seamless.
+- Include BOTH Bangla-script and English on-screen text. Text must be short, readable, idiomatic and synchronized to the matching narration/scene. Do not use awkward machine-translated wording.
+- Save the final narration audio and the exact voiceover script as project assets. Keep captions/subtitles synchronized to the actual spoken words.
 - Use FFmpeg to assemble/render the video, mix voiceover with background music/SFX when available, and normalize audio. Keep narration clear and dominant.
-- If no usable TTS engine or voice is available, report the exact blocker and setup needed; do not claim a voiceover exists when it does not.
+- If no suitable bilingual TTS engine or voice is available, report the exact blocker and setup needed; do not claim a voiceover exists when it does not.
+
+## Edit requirements
+- Hook within the first 2 seconds; visual change or motion beat every 1.5–3 seconds.
+- Keep all text within Instagram Reels safe margins.
 - Do not invent package price, dates, inclusions, hotel/flight details or booking claims. For this destination showcase, use general travel inspiration and a clear ShohorFly DM CTA.
 
 ## Output and verification
 - Render: `outputs/santorini_reel_final.mp4`
 - Verify with ffprobe: duration 15–20 seconds, 1080x1920, valid video stream, valid audio stream, and voiceover audible/present.
 - Confirm the output file exists and is non-zero before reporting success.
-- Report whether Pixabay or FFmpeg motion-graphics fallback was used, voiceover/TTS engine, text languages, exact output path and any blockers.
+- Report whether Pixabay or FFmpeg motion-graphics fallback was used, TTS engine/voice setup, confirmation that narration contains natural Bangla + English, confirmation of Bangla + English on-screen text, exact output path and any blockers.
 
 ## Security
 - Check whether `PIXABAY_API_KEY` is configured without printing its value.
