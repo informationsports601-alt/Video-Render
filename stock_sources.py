@@ -7,6 +7,7 @@ the license, then place MP4s in the matching folder.
 import json
 import os
 import re
+import hashlib
 import subprocess
 from pathlib import Path
 
@@ -169,6 +170,23 @@ def _write_manifest(folder, entries):
     path.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def _direct_url_clips(output_dir="assets/stock/direct"):
+    """Download explicitly supplied direct MP4 URLs from STOCK_VIDEO_URLS."""
+    raw = os.getenv("STOCK_VIDEO_URLS", "")
+    urls = [item.strip() for item in re.split(r"[\n,]+", raw) if item.strip()]
+    saved = []
+    for url in urls:
+        if not url.lower().startswith(("https://", "http://")):
+            print(f"Skipping non-HTTP stock URL: {url}")
+            continue
+        name = hashlib.sha256(url.encode("utf-8")).hexdigest()[:16] + ".mp4"
+        try:
+            saved.append(_download(url, Path(output_dir) / name))
+        except (requests.RequestException, RuntimeError) as exc:
+            print(f"Skipping direct stock URL {url}: {exc}")
+    return saved
+
+
 def _local_clips(provider):
     if provider == "local":
         folders = [LOCAL_DIRS["coverr"], LOCAL_DIRS["mixkit"], LOCAL_DIRS["local"]]
@@ -191,7 +209,26 @@ def build_alternative_stock_montage(script, output="outputs/stock_montage.mp4",
     dimensions = {"9:16": "1080:1920", "16:9": "1920:1080", "1:1": "1080:1080"}
     if aspect not in dimensions:
         raise ValueError("Unsupported aspect ratio")
-    if provider in ("pixabay", "pexels"):
+    if provider == "auto":
+        # Try every configured source without changing explicit provider behavior.
+        failures = []
+        for candidate in ("pexels", "pixabay", "coverr", "mixkit", "local", "direct"):
+            try:
+                result = build_alternative_stock_montage(
+                    script, output, aspect, provider=candidate,
+                    seconds_per_scene=seconds_per_scene)
+                if result:
+                    print(f"Auto stock selected provider: {candidate}")
+                    return result
+            except Exception as exc:
+                failures.append(f"{candidate}: {exc}")
+                print(f"Auto stock provider {candidate} unavailable: {exc}")
+        if failures:
+            print("No stock provider succeeded; falling back to animated graphics.")
+        return None
+    if provider == "direct":
+        clips = _direct_url_clips()
+    elif provider in ("pixabay", "pexels"):
         queries = [p.strip() for p in re.split(r"(?<=[.!?।])\s+", script) if p.strip()][:8]
         if not queries:
             queries = [script]
