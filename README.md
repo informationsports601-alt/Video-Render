@@ -3,7 +3,7 @@
 A configurable vertical-video renderer that prefers real stock footage and automatically falls back to animated motion graphics when footage is unavailable.
 
 ## Features
-- Pixabay stock footage (API key); safe animated graphics fallback if no clips are found.
+- Coverr stock footage (API key) first, then Pixabay (API key), optional licensed local clips; safe animated graphics fallback if no clips are found.
 - Bangla and English captions with Noto font discovery, text wrapping, outlines and animation styles (fade, slide, pop, typewriter, wipe, bounce, zoom, glitch).
 - Selectable colour palettes (ocean, sunset, emerald, sand, violet, mono), animated grain/grid/scanline/bokeh textures and per-scene palette overrides.
 - Scene text fades out cleanly at scene boundaries; zoom and glitch motion presets add visual variation.
@@ -19,7 +19,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 # Install FFmpeg on your OS and ensure ffmpeg + ffprobe are on PATH.
 cp .env.example .env
-# Add PIXABAY_API_KEY to .env.
+# Add COVERR_API_KEY and/or PIXABAY_API_KEY to .env.
 python reel.py --config example.json
 python render4k.py output/reel.mp4 output/reel_4k.mp4
 ```
@@ -30,10 +30,12 @@ On Windows use `.venv\\Scripts\\activate`. API keys are read from environment va
 Edit `example.json`: title, language, duration, stock search queries, scene text, animation, voice, music and output. Use `language: "both"` to render Bangla and English lines together. For a custom job, copy the example and pass its path to `--config`.
 
 ## Stock fallback behavior
-1. Pixabay API (requires `PIXABAY_API_KEY`).
-3. Generated animated gradient / particles / geometric shapes. Rendering continues even when the network or APIs are unavailable.
+1. Coverr API (requires `COVERR_API_KEY`); vertical free clips are preferred, with a broader free-clip search fallback. Free Demo tier allows 50 API requests/hour and requires an app-level visible “Videos by Coverr” credit link.
+2. Pixabay API (requires `PIXABAY_API_KEY`) if Coverr has no usable clip.
+3. Optional licensed local clips from `assets/stock/` (or the configured `local_stock_dir`).
+4. Generated animated gradient / particles / geometric shapes. Rendering continues when no source returns a usable clip.
 
-Mixkit and Coverr do not provide a general-purpose public search API suitable for unattended downloading; this renderer does not scrape them. Add licensed local clips in `assets/stock/` and set `local_stock_dir` in the config to use them.
+Mixkit has no supported public search API for this renderer; manually download clips whose license permits your intended use and place them in `assets/stock/`. The renderer does not scrape Mixkit.
 
 ## Voice
 - Bangla narration uses Microsoft Edge neural voices via the free `edge-tts` Python package (no API key; internet required): `bn-BD-NabanitaNeural` or `bn-BD-PradeepNeural`.
