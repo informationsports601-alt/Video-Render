@@ -13,7 +13,6 @@ BG = (7, 15, 34)
 FONT_CANDIDATES = [
  "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
  "/usr/share/fonts/truetype/noto/NotoSansBengaliUI-Regular.ttf",
- "/usr/share/fonts/truetype/freefont/FreeSans.ttf"
 ]
 
 def require_bengali_font():
@@ -25,7 +24,7 @@ def require_bengali_font():
                 return candidate
             except Exception:
                 pass
-    raise RuntimeError("No Bangla-capable font found. Install fonts-noto-core or fonts-freefont-ttf.")
+    raise RuntimeError("No Bangla-capable font found. Install fonts-noto-core (Noto Sans Bengali).")
 
 def run(cmd):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
