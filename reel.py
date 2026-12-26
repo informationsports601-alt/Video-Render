@@ -221,7 +221,9 @@ def text_layer(scene, t, cfg):
     elif anim in ("slide","pop","bounce","wipe","typewriter","zoom","glitch"): pass
     style=scene.get("style","modern")
     palettes={"ocean":(100,225,235),"sunset":(255,190,112),"emerald":(144,235,174),"sand":(255,218,157),"violet":(207,170,255),"mono":(235,240,245)}
-    accent_rgb=palettes.get(scene.get("palette",cfg.get("palette","ocean")),(100,225,235))
+    palette_value=scene.get("palette",cfg.get("palette","ocean"))
+    if isinstance(palette_value,str) and palette_value in palettes: accent_rgb=palettes[palette_value]
+    else: accent_rgb=resolve_palette(palette_value)[2]
     color=(255,255,255,alpha); accent=(*accent_rgb,alpha)
     sizes={"hero":78,"modern":62,"minimal":54,"bold":72}
     size=int(sizes.get(style,62)*(.72+.28*ease)) if anim in ("pop","zoom") else sizes.get(style,62)
