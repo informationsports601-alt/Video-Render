@@ -296,9 +296,10 @@ def make_voice(cfg,work):
         print("Voiceover disabled in config.")
         return None
     chunks=[]
+    # Female neural voices only, as requested.
     voices_by_lang={
-        "bn":["bn-BD-NabanitaNeural","bn-BD-PradeepNeural"],
-        "en":["en-US-JennyNeural","en-US-GuyNeural"]
+        "bn":["bn-BD-NabanitaNeural"],
+        "en":["en-US-JennyNeural"]
     }
     configured=vcfg.get("voice")
     for i,scene in enumerate(cfg["scenes"]):
