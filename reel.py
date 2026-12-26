@@ -13,9 +13,19 @@ BG = (7, 15, 34)
 FONT_CANDIDATES = [
  "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
  "/usr/share/fonts/truetype/noto/NotoSansBengaliUI-Regular.ttf",
- "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
  "/usr/share/fonts/truetype/freefont/FreeSans.ttf"
 ]
+
+def require_bengali_font():
+    for candidate in FONT_CANDIDATES:
+        if Path(candidate).exists():
+            try:
+                ImageFont.truetype(candidate, 24)
+                print(f"Bangla font OK: {candidate}")
+                return candidate
+            except Exception:
+                pass
+    raise RuntimeError("No Bangla-capable font found. Install fonts-noto-core or fonts-freefont-ttf.")
 
 def run(cmd):
     p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -35,7 +45,7 @@ def font(size, bold=False):
 def load_config(path):
     cfg = json.loads(Path(path).read_text(encoding="utf-8"))
     cfg.setdefault("width",1080); cfg.setdefault("height",1920); cfg.setdefault("fps",30)
-    cfg.setdefault("duration",20); cfg.setdefault("language","both")
+    cfg.setdefault("duration",20); cfg.setdefault("language","bn")
     cfg.setdefault("scenes",[]); cfg.setdefault("stock_queries",[])
     return cfg
 
@@ -171,7 +181,8 @@ def prepare_stock(clips, cfg, work):
     w,h=cfg["width"],cfg["height"]
     for i,clip in enumerate(clips):
         dest=work/f"clip_{i:03}.mp4"
-        clip_duration=max(2.0,float(cfg["duration"])/max(1,len(clips)))
+        overlap=float(cfg.get("transitions",{}).get("duration",0.35))
+        clip_duration=max(2.0,(float(cfg["duration"])+overlap*(len(clips)-1))/max(1,len(clips)))
         try:
             run(["ffmpeg","-y","-loglevel","error","-stream_loop","-1","-i",str(clip),"-t",str(clip_duration),
                  "-vf",f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={cfg['fps']},setsar=1",
@@ -380,12 +391,13 @@ def make_voice(cfg,work):
         "bn":["bn-BD-NabanitaNeural"],
         "en":["en-US-JennyNeural"]
     }
-    configured=vcfg.get("voice")
+    voice_map=vcfg.get("voices", {})
     for i,scene in enumerate(cfg["scenes"]):
         offset=float(scene.get("start",0))
         for lang,text in voice_segments(scene,cfg):
             dest=work/f"voice_{i}_{lang}.mp3"
-            candidates=([configured] if configured and vcfg.get("language",lang)==lang else []) + voices_by_lang[lang]
+            configured=voice_map.get(lang)
+            candidates=([configured] if configured else []) + voices_by_lang[lang]
             generated=False
             for voice_name in dict.fromkeys(candidates):
                 try:
@@ -481,17 +493,26 @@ def render_graphics(cfg,work,out):
     run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{w}x{h}","-r",str(fps),"-i",str(raw),"-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(out)])
 
 def render_stock(clips,cfg,work,out):
-    # Make a full-length background from real clips, then overlay generated graphics/text.
+    # Join prepared segments with short crossfades instead of hard cuts.
+    if not clips: return False
     inputs=[]
     for p in clips: inputs += ["-i",str(p)]
-    if not inputs: return False
     w,h=cfg["width"],cfg["height"]
+    overlap=min(0.6,max(0.15,float(cfg.get("transitions",{}).get("duration",0.35))))
+    count=len(clips)
+    segment=(float(cfg["duration"])+overlap*(count-1))/count
     filt=[]
-    for i in range(len(clips)):
-        filt.append(f"[{i}:v]trim=duration={cfg['duration']},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={cfg['fps']}[v{i}]")
-    filt.append("".join(f"[v{i}]" for i in range(len(clips)))+f"concat=n={len(clips)}:v=1:a=0,trim=duration={cfg['duration']}[v]")
+    for i in range(count):
+        filt.append(f"[{i}:v]trim=duration={segment:.4f},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={cfg['fps']},format=yuv420p[v{i}]")
+    current="v0"
+    for i in range(1,count):
+        label=f"x{i}"
+        offset=segment*i-overlap*i
+        filt.append(f"[{current}][v{i}]xfade=transition=fade:duration={overlap:.3f}:offset={offset:.4f}[{label}]")
+        current=label
+    filt.append(f"[{current}]trim=duration={cfg['duration']},setpts=PTS-STARTPTS[v]")
     try:
-        run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filt),"-map","[v]","-an","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p",str(out)])
+        run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filt),"-map","[v]","-an","-t",str(cfg["duration"]),"-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p",str(out)])
         return True
     except Exception as e: print("Stock composition failed; graphics fallback:",e); return False
 
@@ -514,6 +535,8 @@ def main():
     args=ap.parse_args()
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"): raise SystemExit("Install FFmpeg and ffprobe first.")
     cfg=load_config(args.config); OUT.mkdir(exist_ok=True)
+    if cfg.get("language", "bn") in ("bn", "both"):
+        require_bengali_font()
     with tempfile.TemporaryDirectory(prefix="reel_") as td:
         work=Path(td)
         print("Searching stock footage (Coverr -> Pixabay -> local clips -> generated graphics)...")
