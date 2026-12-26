@@ -39,10 +39,125 @@ def load_config(path):
     cfg.setdefault("scenes",[]); cfg.setdefault("stock_queries",[])
     return cfg
 
-def stock_search(query, cfg):
-    headers = {}
-    pix_key = os.getenv("PIXABAY_API_KEY","")
+def _download_stock(url, dest):
+    """Download a remote stock clip to a local MP4 file."""
+    if not url:
+        return None
+    try:
+        with requests.get(url, stream=True, timeout=(15, 90), headers={"User-Agent":"Video-Render/1.0"}) as response:
+            response.raise_for_status()
+            with open(dest, "wb") as handle:
+                for chunk in response.iter_content(chunk_size=1024*1024):
+                    if chunk:
+                        handle.write(chunk)
+        if Path(dest).exists() and Path(dest).stat().st_size > 100_000:
+            return Path(dest)
+    except Exception as exc:
+        print(f"Stock download failed: {exc}")
+    try: Path(dest).unlink(missing_ok=True)
+    except Exception: pass
+    return None
 
+
+def _coverr_items(payload):
+    """Normalize the Coverr API's paginated response shapes."""
+    if isinstance(payload, list):
+        return payload
+    if not isinstance(payload, dict):
+        return []
+    for key in ("hits", "videos", "data", "results"):
+        value = payload.get(key)
+        if isinstance(value, list):
+            return value
+    return []
+
+
+def stock_search(query, cfg, work, source="coverr"):
+    """Search and download one licensed stock clip from Coverr or Pixabay."""
+    if source == "coverr":
+        api_key = os.getenv("COVERR_API_KEY", "").strip()
+        if not api_key:
+            return None
+        try:
+            response = requests.get(
+                "https://api.coverr.co/videos",
+                params={"query": query, "filter": "is_vertical:true,is_premium:false",
+                        "urls": "true", "page_size": 12, "sort": "popular"},
+                headers={"x-api-key": api_key, "Accept": "application/json"},
+                timeout=25,
+            )
+            response.raise_for_status()
+            items = _coverr_items(response.json())
+            # If vertical-only search has no matches, retry without orientation filter.
+            if not items:
+                response = requests.get(
+                    "https://api.coverr.co/videos",
+                    params={"query": query, "filter": "is_premium:false",
+                            "urls": "true", "page_size": 12, "sort": "popular"},
+                    headers={"x-api-key": api_key, "Accept": "application/json"},
+                    timeout=25,
+                )
+                response.raise_for_status()
+                items = _coverr_items(response.json())
+            random.shuffle(items)
+            for item in items:
+                urls = item.get("urls") or {}
+                url = (urls.get("mp4_download") or urls.get("mp4") or
+                       item.get("mp4_download") or item.get("download_url"))
+                if not url:
+                    continue
+                dest = work / f"coverr_{item.get('id','clip')}_{random.randrange(1_000_000)}.mp4"
+                downloaded = _download_stock(url, dest)
+                if downloaded:
+                    print(f"Coverr clip: {item.get('title') or query}")
+                    return downloaded
+        except Exception as exc:
+            print(f"Coverr search failed for '{query}': {exc}")
+        return None
+
+    if source == "pixabay":
+        api_key = os.getenv("PIXABAY_API_KEY", "").strip()
+        if not api_key:
+            return None
+        try:
+            response = requests.get(
+                "https://pixabay.com/api/videos/",
+                params={"key": api_key, "q": query, "per_page": 12, "safesearch": "true"},
+                timeout=25,
+            )
+            response.raise_for_status()
+            items = response.json().get("hits", [])
+            random.shuffle(items)
+            for item in items:
+                variants = item.get("videos") or {}
+                variant = variants.get("large") or variants.get("medium") or variants.get("small") or {}
+                url = variant.get("url")
+                if not url:
+                    continue
+                dest = work / f"pixabay_{item.get('id','clip')}_{random.randrange(1_000_000)}.mp4"
+                downloaded = _download_stock(url, dest)
+                if downloaded:
+                    print(f"Pixabay clip: {item.get('tags') or query}")
+                    return downloaded
+        except Exception as exc:
+            print(f"Pixabay search failed for '{query}': {exc}")
+    return None
+
+
+def fetch_stock(cfg, work):
+    """Coverr first, Pixabay second, then optional local licensed footage."""
+    clips = []
+    local_dir = Path(cfg.get("local_stock_dir", ROOT / "assets" / "stock"))
+    if local_dir.exists():
+        clips.extend(sorted(p for p in local_dir.iterdir() if p.suffix.lower() in (".mp4", ".mov", ".m4v")))
+    queries = cfg.get("stock_queries") or [s.get("stock_query") for s in cfg.get("scenes", []) if s.get("stock_query")]
+    queries = [str(q).strip() for q in queries if str(q).strip()]
+    for query in queries:
+        clip = stock_search(query, cfg, work, "coverr")
+        if clip is None:
+            clip = stock_search(query, cfg, work, "pixabay")
+        if clip is not None:
+            clips.append(clip)
     return clips
 
 def probe_duration(path):
@@ -401,7 +516,7 @@ def main():
     cfg=load_config(args.config); OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="reel_") as td:
         work=Path(td)
-        print("Searching stock footage (Pixabay -> generated graphics)...")
+        print("Searching stock footage (Coverr -> Pixabay -> local clips -> generated graphics)...")
         stock=prepare_stock(fetch_stock(cfg,work),cfg,work)
         base=work/"base.mp4"
         if stock and render_stock(stock,cfg,work,base):
