@@ -1,0 +1,106 @@
+{
+  "output": "output/reel_en.mp4",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 20,
+  "language": "en",
+  "palette": {
+    "top": "#24103A",
+    "bottom": "#8D315C",
+    "glow": "#FFC078"
+  },
+  "style_opacity": 0.35,
+  "texture": {
+    "layers": [
+      "grain",
+      "bokeh",
+      "rings",
+      "waves",
+      "vignette"
+    ],
+    "density": 52,
+    "opacity": 72,
+    "speed": 1.2,
+    "scale": 1.1,
+    "grain_amount": 3.2,
+    "ring_count": 4,
+    "ring_speed": 82,
+    "wave_count": 6
+  },
+  "voice": {
+    "enabled": true,
+    "voices": {
+      "en": "en-US-JennyNeural"
+    },
+    "rate": "+0%",
+    "volume": "+0%"
+  },
+  "music": {
+    "enabled": true,
+    "style": "cinematic",
+    "volume": 1.5
+  },
+  "sfx": {
+    "enabled": true,
+    "volume": 1.2
+  },
+  "stock_queries": [
+    "cinematic travel destination aerial",
+    "Bangladesh travel airport",
+    "tropical beach resort cinematic"
+  ],
+  "local_stock_dir": "assets/stock",
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3,
+      "en": "WHERE WILL YOU GO NEXT?",
+      "voice_en": "Where will you go next?",
+      "animation": {
+        "type": "custom",
+        "entrance": "zoom",
+        "duration": 0.85,
+        "delay": 0.05,
+        "exit_duration": 0.45,
+        "distance": 180,
+        "zoom_distance": 95
+      },
+      "style": "hero",
+      "palette": "sunset",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 3,
+      "end": 7,
+      "en": "NEW PLACES. NEW STORIES.",
+      "voice_en": "New places, new stories.",
+      "animation": "glitch",
+      "style": "bold",
+      "sfx": "hit"
+    },
+    {
+      "start": 7,
+      "end": 12,
+      "en": "MAKE TRAVEL EASY",
+      "voice_en": "Make travel easy.",
+      "animation": "slide",
+      "style": "modern",
+      "palette": "emerald",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 12,
+      "end": 20,
+      "en": "DM US TO PLAN YOUR TRIP",
+      "voice_en": "DM us to plan your trip.",
+      "animation": "bounce",
+      "style": "hero",
+      "sfx": "hit"
+    }
+  ],
+  "transitions": {
+    "type": "fade",
+    "duration": 0.35
+  }
+}
