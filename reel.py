@@ -562,7 +562,11 @@ def main():
                     labels.append(f"[{name}]")
         if music_input is not None:
             if voice is not None:
-                filters.append("[music_src][voice]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=350:makeup=1[music_ducked]")
+                # FFmpeg filter labels are single-consumer; split narration for
+                # both the sidechain detector and the final audible mix.
+                filters.append("[voice]asplit=2[voice_key][voice_mix]")
+                filters.append("[music_src][voice_key]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=350:makeup=1[music_ducked]")
+                labels = ["[voice_mix]" if label == "[voice]" else label for label in labels]
                 labels.append("[music_ducked]")
             else:
                 filters.append("[music_src]anull[music]")
