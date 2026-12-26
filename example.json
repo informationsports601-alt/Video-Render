@@ -5,15 +5,75 @@
   "fps": 30,
   "duration": 20,
   "language": "both",
-  "voice": {"enabled": true, "language": "bn", "rate": "+0%", "volume": "+0%"},
-  "music": {"enabled": true, "style": "cinematic", "volume": 0.18},
-  "sfx": {"enabled": true, "volume": 0.55},
-  "stock_queries": ["travel cinematic landscape", "mountain aerial", "city sunset"],
+  "palette": "sunset",
+  "texture": "bokeh",
+  "voice": {
+    "enabled": true,
+    "language": "bn",
+    "rate": "+0%",
+    "volume": "+0%"
+  },
+  "music": {
+    "enabled": true,
+    "style": "cinematic",
+    "volume": 0.18
+  },
+  "sfx": {
+    "enabled": true,
+    "volume": 0.55
+  },
+  "stock_queries": [
+    "cinematic travel destination aerial",
+    "Bangladesh travel airport",
+    "tropical beach resort cinematic"
+  ],
   "local_stock_dir": "assets/stock",
   "scenes": [
-    {"start": 0, "end": 3, "bn": "আপনার পরের ভ্রমণ শুরু হোক", "en": "YOUR NEXT JOURNEY STARTS HERE", "voice_bn": "আপনার পরের ভ্রমণ শুরু হোক", "voice_en": "Your next journey starts here", "animation": "pop", "style": "hero", "sfx": "whoosh"},
-    {"start": 3, "end": 7, "bn": "অসাধারণ গন্তব্য আবিষ্কার করুন", "en": "DISCOVER AMAZING DESTINATIONS", "voice_bn": "অসাধারণ গন্তব্য আবিষ্কার করুন", "voice_en": "Discover amazing destinations", "animation": "slide", "style": "modern", "sfx": "hit"},
-    {"start": 7, "end": 12, "bn": "স্মরণীয় মুহূর্ত, নিশ্চিন্ত ভ্রমণ", "en": "UNFORGETTABLE MOMENTS", "voice_bn": "স্মরণীয় মুহূর্ত, নিশ্চিন্ত ভ্রমণ", "voice_en": "Unforgettable moments", "animation": "typewriter", "style": "minimal", "sfx": "whoosh"},
-    {"start": 12, "end": 20, "bn": "আজই বুকিং করুন", "en": "BOOK YOUR TRIP TODAY", "voice_bn": "আজই বুকিং করুন", "voice_en": "Book your trip today", "animation": "bounce", "style": "hero", "sfx": "hit"}
+    {
+      "start": 0,
+      "end": 3,
+      "bn": "আপনার পরের ভ্রমণ কোথায়?",
+      "en": "WHERE WILL YOU GO NEXT?",
+      "voice_bn": "আপনার পরের ভ্রমণ কোথায়?",
+      "voice_en": "Where will you go next?",
+      "animation": "zoom",
+      "style": "hero",
+      "palette": "sunset",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 3,
+      "end": 7,
+      "bn": "নতুন জায়গা, নতুন অভিজ্ঞতা",
+      "en": "NEW PLACES. NEW STORIES.",
+      "voice_bn": "নতুন জায়গা, নতুন অভিজ্ঞতা",
+      "voice_en": "New places, new stories.",
+      "animation": "glitch",
+      "style": "bold",
+      "sfx": "hit"
+    },
+    {
+      "start": 7,
+      "end": 12,
+      "bn": "পরিকল্পনা হোক সহজ",
+      "en": "MAKE TRAVEL EASY",
+      "voice_bn": "পরিকল্পনা হোক সহজ",
+      "voice_en": "Make travel easy.",
+      "animation": "slide",
+      "style": "modern",
+      "palette": "emerald",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 12,
+      "end": 20,
+      "bn": "আজই ইনবক্স করুন",
+      "en": "DM US TO PLAN YOUR TRIP",
+      "voice_bn": "আজই ইনবক্স করুন",
+      "voice_en": "DM us to plan your trip.",
+      "animation": "bounce",
+      "style": "hero",
+      "sfx": "hit"
+    }
   ]
 }

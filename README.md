@@ -4,7 +4,9 @@ A configurable vertical-video renderer that prefers real stock footage and autom
 
 ## Features
 - Pixabay first, then Pexels (optional API key); safe animated graphics fallback if no clips are found.
-- Bangla and English captions with Noto font discovery, text wrapping, outlines and multiple animation styles (fade, slide, pop, typewriter, wipe, bounce).
+- Bangla and English captions with Noto font discovery, text wrapping, outlines and animation styles (fade, slide, pop, typewriter, wipe, bounce, zoom, glitch).
+- Selectable colour palettes (ocean, sunset, emerald, sand, violet, mono), animated grain/grid/scanline/bokeh textures and per-scene palette overrides.
+- Scene text fades out cleanly at scene boundaries; zoom and glitch motion presets add visual variation.
 - Optional Bangla/English voiceover through Edge TTS; local eSpeak fallback where installed.
 - Original background music and generated whoosh, hit, riser and click SFX. No copyrighted track is bundled.
 - FFmpeg H.264/AAC output, 9:16 by default, configurable duration/FPS/resolution.
@@ -39,3 +41,8 @@ Edge TTS is optional (`pip install edge-tts`) and needs internet. If unavailable
 
 ## Output
 MP4s are written to `output/` and are not committed to Git. Check the license and usage terms for every downloaded stock clip before publishing.
+
+
+## Visual direction presets
+Set top-level `palette` to `ocean`, `sunset`, `emerald`, `sand`, `violet` or `mono`.
+Set top-level `texture` to `grain`, `grid`, `scanlines` or `bokeh`. A scene can override the accent palette with its own `palette`. Supported text animations include `fade`, `slide`, `pop`, `bounce`, `typewriter`, `wipe`, `zoom` and `glitch`.

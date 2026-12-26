@@ -101,29 +101,50 @@ def prepare_stock(clips, cfg, work):
         except Exception as e: print("Clip skipped:",clip,e)
     return prepared
 
-def gradient_frame(t, w, h, seed=1):
+def gradient_frame(t, w, h, seed=1, palette="ocean", texture="grain"):
+    palettes = {
+        "ocean": ((7,15,34),(28,82,116),(100,210,220)),
+        "sunset": ((42,15,54),(178,65,82),(255,176,105)),
+        "emerald": ((4,35,35),(12,112,91),(142,218,164)),
+        "sand": ((48,35,24),(150,103,62),(242,202,139)),
+        "violet": ((24,16,55),(93,57,145),(194,145,235)),
+        "mono": ((12,15,22),(62,69,78),(180,190,200))
+    }
+    topc, botc, glowc = palettes.get(palette, palettes["ocean"])
     y,x=np.mgrid[0:h,0:w].astype(np.float32)
     p=(y/h)[...,None]
-    top=np.array([9,20,48],np.float32); bot=np.array([34,70,105],np.float32)
+    top=np.array(topc,np.float32); bot=np.array(botc,np.float32)
     a=top*(1-p)+bot*p
     for i in range(4):
         cx=w*(.18+.22*i)+math.sin(t*.55+i)*w*.12
         cy=h*(.18+.19*i)+math.cos(t*.4+i)*h*.1
         r=(x-cx)**2+(y-cy)**2
         glow=np.exp(-r/(2*(w*.34)**2))[...,None]
-        a += glow*np.array([22,38,62],np.float32)
+        a += glow*np.array(glowc,np.float32)*.28
+    if texture == "grain":
+        rng=np.random.default_rng(int(t*FPS)+seed)
+        a += rng.normal(0,2.8,(h,w,1)).astype(np.float32)
     a=np.clip(a,0,255).astype(np.uint8)
     im=Image.fromarray(a,"RGB").convert("RGBA")
     d=ImageDraw.Draw(im,"RGBA")
-    for i in range(28):
+    for i in range(34):
         px=(i*173+int(t*(24+i%5)*3))%w
         py=(i*311-int(t*(30+i%7)*2))%h
         rr=2+i%4
-        d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(190,225,255,65))
-    # animated rings
+        d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(*glowc,65))
     for i in range(3):
         r=int((t*70+i*170)%(w*.8))
-        d.ellipse((w/2-r,h*.48-r,w/2+r,h*.48+r),outline=(120,190,255,28),width=3)
+        d.ellipse((w/2-r,h*.48-r,w/2+r,h*.48+r),outline=(*glowc,35),width=3)
+    if texture == "grid":
+        step=max(48,w//12)
+        for xx in range(0,w,step): d.line((xx,0,xx,h),fill=(*glowc,18),width=1)
+        for yy in range(0,h,step): d.line((0,yy,w,yy),fill=(*glowc,18),width=1)
+    elif texture == "scanlines":
+        for yy in range(0,h,6): d.line((0,yy,w,yy),fill=(0,0,0,22),width=1)
+    elif texture == "bokeh":
+        for i in range(18):
+            px=(i*239+int(t*17))%w; py=(i*419-int(t*11))%h; rr=12+i%5*5
+            d.ellipse((px-rr,py-rr,px+rr,py+rr),outline=(*glowc,28),width=3)
     return im
 
 def text_layer(scene, t, cfg):
@@ -137,18 +158,18 @@ def text_layer(scene, t, cfg):
     start=float(scene.get("start",0)); dur=max(.1,float(scene.get("end",start+3))-start)
     p=max(0,min(1,(t-start)/min(.7,dur*.35)))
     ease=1-(1-p)**3
-    alpha=int(255*min(1,p*3))
-    if anim=="fade": alpha=int(255*p)
-    elif anim=="slide": pass
-    elif anim=="pop": pass
-    elif anim=="bounce": pass
-    elif anim=="wipe": pass
-    elif anim=="typewriter": pass
+    fade_out=max(0.0,min(1.0,(float(scene.get("end",start+3))-t)/.38))
+    alpha=int(255*min(1,p*3)*fade_out)
+    if anim=="fade": alpha=int(255*p*fade_out)
+    elif anim in ("slide","pop","bounce","wipe","typewriter","zoom","glitch"): pass
     style=scene.get("style","modern")
-    color=(255,255,255,alpha); accent=(255,196,92,alpha)
+    palettes={"ocean":(100,225,235),"sunset":(255,190,112),"emerald":(144,235,174),"sand":(255,218,157),"violet":(207,170,255),"mono":(235,240,245)}
+    accent_rgb=palettes.get(scene.get("palette",cfg.get("palette","ocean")),(100,225,235))
+    color=(255,255,255,alpha); accent=(*accent_rgb,alpha)
     sizes={"hero":78,"modern":62,"minimal":54,"bold":72}
-    size=int(sizes.get(style,62)*(.82+.18*ease)) if anim=="pop" else sizes.get(style,62)
+    size=int(sizes.get(style,62)*(.72+.28*ease)) if anim in ("pop","zoom") else sizes.get(style,62)
     y0=int(h*.43 + (1-ease)*150) if anim=="slide" else int(h*.43)
+    if anim=="zoom": y0 += int((1-ease)*70)
     if anim=="bounce": y0=int(h*.43-(1-ease)*math.sin(ease*math.pi)*130)
     line_gap=int(size*1.45)
     y=y0-(len(lines)-1)*line_gap//2
@@ -171,6 +192,7 @@ def text_layer(scene, t, cfg):
             box=d.textbbox((0,0),shown,font=f,stroke_width=3)
             tw=box[2]-box[0]; x=(w-tw)//2
             if anim=="slide": x += int((1-ease)*w*.3)
+            if anim=="glitch" and p < .9: x += int(math.sin(t*75+idx)*12*(1-p))
             if anim=="wipe":
                 # Clip reveal grows from the center.
                 pass
@@ -267,7 +289,7 @@ def render_graphics(cfg,work,out):
     raw=work/"graphics.rgb"
     with raw.open("wb") as f:
         for frame in range(int(cfg["duration"]*fps)):
-            t=frame/fps; im=gradient_frame(t,w,h)
+            t=frame/fps; im=gradient_frame(t,w,h,palette=cfg.get("palette","ocean"),texture=cfg.get("texture","grain"))
             for s in cfg["scenes"]:
                 if float(s.get("start",0)) <= t < float(s.get("end",0)):
                     overlay=text_layer(s,t,cfg); im.alpha_composite(overlay); break
