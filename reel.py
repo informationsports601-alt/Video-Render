@@ -4,7 +4,7 @@ import argparse, asyncio, json, math, os, random, shutil, subprocess, sys, tempf
 from pathlib import Path
 import numpy as np
 import requests
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
 
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "output"
@@ -92,8 +92,9 @@ def prepare_stock(clips, cfg, work):
     w,h=cfg["width"],cfg["height"]
     for i,clip in enumerate(clips):
         dest=work/f"clip_{i:03}.mp4"
+        clip_duration=max(2.0,float(cfg["duration"])/max(1,len(clips)))
         try:
-            run(["ffmpeg","-y","-loglevel","error","-stream_loop","-1","-i",str(clip),"-t",str(cfg["duration"]),
+            run(["ffmpeg","-y","-loglevel","error","-stream_loop","-1","-i",str(clip),"-t",str(clip_duration),
                  "-vf",f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={cfg['fps']},setsar=1",
                  "-an","-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p",str(dest)])
             prepared.append(dest)
