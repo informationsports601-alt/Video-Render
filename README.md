@@ -37,7 +37,12 @@ Edit `example.json`: title, language, duration, stock search queries, scene text
 Mixkit and Coverr do not provide a general-purpose public search API suitable for unattended downloading; this renderer does not scrape them. Add licensed local clips in `assets/stock/` and set `local_stock_dir` in the config to use them.
 
 ## Voice
-Edge TTS is optional (`pip install edge-tts`) and needs internet. If unavailable, the renderer tries `espeak-ng`/ `espeak`; otherwise it creates a silent voice track and logs a clear warning. Voice text is taken only from the supplied scene copy; no facts or dialogue are invented.
+- Bangla narration uses Microsoft Edge neural voices via the free `edge-tts` Python package (no API key; internet required): `bn-BD-NabanitaNeural` or `bn-BD-PradeepNeural`.
+- English narration uses `en-US-JennyNeural` or `en-US-GuyNeural`.
+- With `language: "both"`, Bangla and English are synthesized separately with language-appropriate voices and placed sequentially within each scene; they are not read together by one Bangla voice.
+- The renderer validates each generated audio file and the final voice mix. If Edge TTS is unavailable, it tries a locally installed eSpeak voice; if no usable voice exists, it logs a warning and renders without narration rather than pretending a voice track exists.
+- Voice text is taken only from `voice_bn` / `voice_en` or the supplied scene copy; no facts or dialogue are invented.
+- Example: set `"language": "bn"` for Bangla-only narration, or `"both"` for Bangla plus English.
 
 ## Output
 MP4s are written to `output/` and are not committed to Git. Check the license and usage terms for every downloaded stock clip before publishing.
