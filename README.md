@@ -43,6 +43,35 @@ Edge TTS is optional (`pip install edge-tts`) and needs internet. If unavailable
 MP4s are written to `output/` and are not committed to Git. Check the license and usage terms for every downloaded stock clip before publishing.
 
 
-## Visual direction presets
-Set top-level `palette` to `ocean`, `sunset`, `emerald`, `sand`, `violet` or `mono`.
-Set top-level `texture` to `grain`, `grid`, `scanlines` or `bokeh`. A scene can override the accent palette with its own `palette`. Supported text animations include `fade`, `slide`, `pop`, `bounce`, `typewriter`, `wipe`, `zoom` and `glitch`.
+## Unlimited custom visual system
+There is no fixed preset-count limit. Presets are starting points; create new looks directly in JSON.
+
+### Custom colours
+`palette` accepts a preset name, one HEX colour, an RGB triplet, a three-colour array (top/bottom/glow), or an object:
+```json
+"palette": {"top":"#08152B","bottom":"#173F68","glow":"#FFB86B"}
+```
+Use any valid HEX/RGB colours. A scene may override the global palette.
+
+### Mix procedural textures
+`texture` accepts one layer, a comma/plus-separated string, a list of layers, or an object with unlimited layer combinations and tunable values:
+```json
+"texture": {
+  "layers":["grain","bokeh","rings","waves","grid","vignette"],
+  "density":72, "opacity":95, "speed":1.4, "scale":1.3,
+  "grain_amount":4, "grid_spacing":64, "line_opacity":24,
+  "ring_count":5, "ring_speed":90, "wave_count":7
+}
+```
+Available procedural layer engines include grain/noise, grid/mesh, scanlines/lines, bokeh/particles/dots/stars, rings/ripples, waves, vignette and glow/aurora. Combine layers and tune density, speed, scale, spacing and opacity.
+
+### Custom text motion
+Keep using the built-in animation names, or use a parameterized object for custom timing and motion:
+```json
+"animation": {
+  "type":"custom", "entrance":"slide-up",
+  "duration":0.9, "delay":0.1, "exit_duration":0.5,
+  "distance":220, "zoom_distance":90
+}
+```
+Use `entrance` values such as `fade`, `slide-up`, `drop`, `zoom`, `slide-left` and `slide-right`; tune duration, delay, distance and exit timing per scene. This makes combinations and variations data-driven instead of restricting creators to a short preset menu.
