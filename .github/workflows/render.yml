@@ -30,9 +30,9 @@ on:
       source:
         description: "Visual source"
         required: true
-        default: "local"
+        default: "auto"
         type: choice
-        options: [local, pixabay, coverr, mixkit, runway_single, runway_scenes]
+        options: [auto, pexels, pixabay, coverr, mixkit, local, runway_single, runway_scenes]
       music_path:
         description: "Optional music file path in repository"
         required: false
@@ -61,11 +61,13 @@ jobs:
           pip install -r requirements.txt
       - name: Render video
         env:
-          VIDEO_SCRIPT: ${{ inputs.script || 'Create a cinematic vertical introduction to the Video Render project, showing animated editing timelines, video frames, and a finished social media reel.' }}
+          VIDEO_SCRIPT: ${{ inputs.script || 'Your next escape starts here. From vibrant city streets to quiet coastlines, every journey brings a new story. Discover new places, unforgettable views, and moments worth travelling for. Ready to plan your next trip? Send ShohorFly International a message.' }}
           LANGUAGE: ${{ inputs.language || 'bn' }}
           SIZE: ${{ inputs.size || '9:16' }}
           RESOLUTION: ${{ inputs.resolution || '1080p' }}
-          SOURCE: ${{ inputs.source || 'local' }}
+          SOURCE: ${{ inputs.source || 'auto' }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           MUSIC_PATH: ${{ inputs.music_path }}
           LOGO_PATH: ${{ inputs.logo_path }}
           RUNWAYML_API_SECRET: ${{ secrets.RUNWAYML_API_SECRET }}
@@ -77,7 +79,7 @@ jobs:
           if [[ -n "$MUSIC_PATH" ]]; then args+=(--music "$MUSIC_PATH"); fi
           if [[ -n "$LOGO_PATH" ]]; then args+=(--logo "$LOGO_PATH"); fi
           case "$SOURCE" in
-            pixabay|coverr|mixkit)
+            auto|pexels|pixabay|coverr|mixkit|local)
               args+=(--stock --stock-provider "$SOURCE")
               ;;
             runway_single)
