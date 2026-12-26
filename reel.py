@@ -101,8 +101,21 @@ def prepare_stock(clips, cfg, work):
         except Exception as e: print("Clip skipped:",clip,e)
     return prepared
 
-def gradient_frame(t, w, h, seed=1, palette="ocean", texture="grain"):
-    palettes = {
+def _rgb(value, fallback):
+    """Accept #RRGGBB, [r,g,b], or an RGB tuple."""
+    if isinstance(value, str):
+        raw=value.strip().lstrip("#")
+        if len(raw)==6:
+            try: return tuple(int(raw[i:i+2],16) for i in (0,2,4))
+            except ValueError: pass
+    if isinstance(value, (list,tuple)) and len(value)==3:
+        try: return tuple(max(0,min(255,int(v))) for v in value)
+        except (TypeError,ValueError): pass
+    return fallback
+
+def resolve_palette(value):
+    """Palettes are data-driven: users can supply arbitrary colours, not just named presets."""
+    presets = {
         "ocean": ((7,15,34),(28,82,116),(100,210,220)),
         "sunset": ((42,15,54),(178,65,82),(255,176,105)),
         "emerald": ((4,35,35),(12,112,91),(142,218,164)),
@@ -110,7 +123,29 @@ def gradient_frame(t, w, h, seed=1, palette="ocean", texture="grain"):
         "violet": ((24,16,55),(93,57,145),(194,145,235)),
         "mono": ((12,15,22),(62,69,78),(180,190,200))
     }
-    topc, botc, glowc = palettes.get(palette, palettes["ocean"])
+    if isinstance(value, dict):
+        return (_rgb(value.get("top"),(7,15,34)), _rgb(value.get("bottom"),(28,82,116)), _rgb(value.get("glow"),(100,210,220)))
+    if isinstance(value, (list,tuple)) and len(value)>=2:
+        return (_rgb(value[0],(7,15,34)), _rgb(value[1],(28,82,116)), _rgb(value[2] if len(value)>2 else value[1],(100,210,220)))
+    if isinstance(value,str) and value.startswith("#"):
+        c=_rgb(value,(7,15,34)); return (tuple(int(v*.28) for v in c),c,tuple(min(255,int(v*1.25+30)) for v in c))
+    return presets.get(str(value),presets["ocean"])
+
+def resolve_texture(value, cfg=None):
+    """Any mix of procedural layers is allowed; tune density, scale, speed and opacity in JSON."""
+    cfg=cfg or {}
+    if isinstance(value, dict):
+        layers=value.get("layers",["grain"])
+        return list(layers), value
+    if isinstance(value,(list,tuple)):
+        return list(value), {}
+    if isinstance(value,str):
+        return [x.strip() for x in value.replace("+",",").split(",") if x.strip()], {}
+    return ["grain"], {}
+
+def gradient_frame(t, w, h, seed=1, palette="ocean", texture="grain"):
+    topc, botc, glowc = resolve_palette(palette)
+    texture_layers, texture_cfg = resolve_texture(texture)
     y,x=np.mgrid[0:h,0:w].astype(np.float32)
     p=(y/h)[...,None]
     top=np.array(topc,np.float32); bot=np.array(botc,np.float32)
@@ -121,30 +156,52 @@ def gradient_frame(t, w, h, seed=1, palette="ocean", texture="grain"):
         r=(x-cx)**2+(y-cy)**2
         glow=np.exp(-r/(2*(w*.34)**2))[...,None]
         a += glow*np.array(glowc,np.float32)*.28
-    if texture == "grain":
-        rng=np.random.default_rng(int(t*FPS)+seed)
-        a += rng.normal(0,2.8,(h,w,1)).astype(np.float32)
     a=np.clip(a,0,255).astype(np.uint8)
     im=Image.fromarray(a,"RGB").convert("RGBA")
     d=ImageDraw.Draw(im,"RGBA")
-    for i in range(34):
-        px=(i*173+int(t*(24+i%5)*3))%w
-        py=(i*311-int(t*(30+i%7)*2))%h
-        rr=2+i%4
-        d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(*glowc,65))
-    for i in range(3):
-        r=int((t*70+i*170)%(w*.8))
-        d.ellipse((w/2-r,h*.48-r,w/2+r,h*.48+r),outline=(*glowc,35),width=3)
-    if texture == "grid":
-        step=max(48,w//12)
-        for xx in range(0,w,step): d.line((xx,0,xx,h),fill=(*glowc,18),width=1)
-        for yy in range(0,h,step): d.line((0,yy,w,yy),fill=(*glowc,18),width=1)
-    elif texture == "scanlines":
-        for yy in range(0,h,6): d.line((0,yy,w,yy),fill=(0,0,0,22),width=1)
-    elif texture == "bokeh":
-        for i in range(18):
-            px=(i*239+int(t*17))%w; py=(i*419-int(t*11))%h; rr=12+i%5*5
-            d.ellipse((px-rr,py-rr,px+rr,py+rr),outline=(*glowc,28),width=3)
+    density=max(0,int(texture_cfg.get("density",34)))
+    opacity=max(0,min(255,int(texture_cfg.get("opacity",65))))
+    speed=float(texture_cfg.get("speed",1.0))
+    scale=max(.05,float(texture_cfg.get("scale",1.0)))
+    rng=np.random.default_rng(int(t*FPS)+seed)
+    for layer in texture_layers:
+        layer=str(layer).lower()
+        if layer in ("grain","noise"):
+            noise=rng.normal(0,float(texture_cfg.get("grain_amount",2.8)),(h,w,1)).astype(np.float32)
+            arr=np.clip(np.asarray(im.convert("RGB"),dtype=np.float32)+noise,0,255).astype(np.uint8)
+            im=Image.fromarray(arr,"RGB").convert("RGBA"); d=ImageDraw.Draw(im,"RGBA")
+        elif layer in ("grid","mesh"):
+            step=max(8,int(texture_cfg.get("grid_spacing",max(48,w//12))))
+            alpha=max(0,min(255,int(texture_cfg.get("line_opacity",18))))
+            for xx in range(0,w,step): d.line((xx,0,xx,h),fill=(*glowc,alpha),width=max(1,int(scale)))
+            for yy in range(0,h,step): d.line((0,yy,w,yy),fill=(*glowc,alpha),width=max(1,int(scale)))
+        elif layer in ("scanlines","lines"):
+            step=max(2,int(texture_cfg.get("line_spacing",6)))
+            for yy in range(0,h,step): d.line((0,yy,w,yy),fill=(0,0,0,max(0,min(255,int(texture_cfg.get("line_opacity",22))))),width=1)
+        elif layer in ("bokeh","particles","dots","stars"):
+            for i in range(density):
+                px=(i*173+int(t*speed*(24+i%5)*3))%w
+                py=(i*311-int(t*speed*(30+i%7)*2))%h
+                rr=max(1,int((2+i%5)*scale))
+                d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(*glowc,opacity))
+        elif layer in ("rings","ripples"):
+            for i in range(max(1,int(texture_cfg.get("ring_count",3)))):
+                r=int((t*float(texture_cfg.get("ring_speed",70))*speed+i*170*scale)%(w*.8))
+                d.ellipse((w/2-r,h*.48-r,w/2+r,h*.48+r),outline=(*glowc,max(0,min(255,int(texture_cfg.get("ring_opacity",35))))),width=max(1,int(scale*2)))
+        elif layer in ("wave","waves"):
+            import math as _math
+            points=[(x,int(h*.5+_math.sin(x/max(1,w)*_math.pi*texture_cfg.get("wave_count",5)+t*speed)*h*.08)) for x in range(0,w,8)]
+            if len(points)>1: d.line(points,fill=(*glowc,opacity),width=max(1,int(scale*2)))
+        elif layer in ("vignette",):
+            shade=Image.new("RGBA",(w,h),(0,0,0,0)); sd=ImageDraw.Draw(shade)
+            for k in range(12,0,-1):
+                pad=int(k*min(w,h)*.025); sd.rectangle((pad,pad,w-pad,h-pad),outline=(0,0,0,int(texture_cfg.get("vignette_opacity",8))),width=max(1,pad//3))
+            im=Image.alpha_composite(im,shade); d=ImageDraw.Draw(im,"RGBA")
+        elif layer in ("glow","aurora"):
+            for i in range(max(1,int(texture_cfg.get("glow_count",4)))):
+                cx=int(w*(.15+.2*i)+math.sin(t*speed+i)*w*.1); cy=int(h*(.2+.18*i))
+                rr=int(w*float(texture_cfg.get("glow_scale",.18))*scale)
+                d.ellipse((cx-rr,cy-rr,cx+rr,cy+rr),fill=(*glowc,max(0,min(255,int(texture_cfg.get("glow_opacity",12)))))
     return im
 
 def text_layer(scene, t, cfg):
