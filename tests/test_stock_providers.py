@@ -104,3 +104,28 @@ class MontageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AutoProviderTests(unittest.TestCase):
+    @unittest.skipUnless(HAS_FFMPEG, "ffmpeg required")
+    def test_auto_skips_unavailable_apis_and_uses_coverr(self):
+        with tempfile.TemporaryDirectory() as d, \\
+             patch.object(stock_sources, "LOCAL_DIRS", {
+                 "coverr": Path(d) / "coverr",
+                 "mixkit": Path(d) / "mixkit",
+                 "local": Path(d) / "local",
+             }), \\
+             patch.object(stock_sources, "search_pexels_videos",
+                          side_effect=RuntimeError("missing PEXELS_API_KEY")), \\
+             patch.object(stock_sources, "search_pixabay_videos",
+                          side_effect=RuntimeError("missing PIXABAY_API_KEY")):
+            folder = Path(d) / "coverr"
+            folder.mkdir()
+            make_fixture(folder / "clip.mp4")
+            output = Path(d) / "out" / "auto.mp4"
+            result = stock_sources.build_alternative_stock_montage(
+                "test travel reel", str(output), "9:16", provider="auto",
+                seconds_per_scene=1)
+            self.assertEqual(result, str(output))
+            self.assertTrue(output.exists())
+            self.assertIsNotNone(stock_sources.probe_video(output))
