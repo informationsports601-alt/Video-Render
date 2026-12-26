@@ -233,7 +233,7 @@ def text_layer(scene, t, cfg):
     else: accent_rgb=resolve_palette(palette_value)[2]
     color=(255,255,255,alpha); accent=(*accent_rgb,alpha)
     sizes={"hero":78,"modern":62,"minimal":54,"bold":72}
-    size=int(sizes.get(style,62)*(.72+.28*ease)) if anim in ("pop","zoom") else sizes.get(style,62)
+    size=int(sizes.get(style,62)*(.72+.28*ease)) if anim in ("pop","zoom") or entrance in ("pop","zoom") else sizes.get(style,62)
     distance=float(custom_anim.get("distance",150))
     entrance=custom_anim.get("entrance","slide-up" if anim=="slide" else anim)
     y0=int(h*.43 + (1-ease)*distance) if entrance in ("slide","slide-up","rise","drop") else int(h*.43)
