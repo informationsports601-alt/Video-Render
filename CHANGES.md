@@ -8,3 +8,8 @@
 
 Not verified: live Pexels/Pixabay API calls (no network or API keys in this environment).
 Apply by copying stock_sources.py to the repo root and tests/test_stock_providers.py to tests/.
+
+
+## Render verification trigger
+
+A new push after the inline-script path fix requests a fresh GitHub Actions render run so the corrected pipeline can be verified.
