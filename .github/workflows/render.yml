@@ -1,0 +1,45 @@
+name: Render Video On Demand
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install FFmpeg and fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Render configured reel
+        env:
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: |
+          set -euo pipefail
+          python reel.py --config example.json
+      - name: Validate rendered MP4
+        run: |
+          test -s output/reel.mp4
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/reel.mp4
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-render-output
+          path: output/reel.mp4
+          if-no-files-found: error
+          retention-days: 7
