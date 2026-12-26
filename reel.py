@@ -10,13 +10,18 @@ ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "output"
 W, H, FPS = 1080, 1920, 30
 BG = (7, 15, 34)
-FONT_CANDIDATES = [
+BENGALI_FONT_CANDIDATES = [
  "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
  "/usr/share/fonts/truetype/noto/NotoSansBengaliUI-Regular.ttf",
 ]
+LATIN_FONT_CANDIDATES = [
+ "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+ "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+FONT_CANDIDATES = BENGALI_FONT_CANDIDATES + LATIN_FONT_CANDIDATES
 
 def require_bengali_font():
-    for candidate in FONT_CANDIDATES:
+    for candidate in BENGALI_FONT_CANDIDATES:
         if Path(candidate).exists():
             try:
                 ImageFont.truetype(candidate, 24)
@@ -31,8 +36,19 @@ def run(cmd):
     if p.returncode: raise RuntimeError(p.stderr[-2500:])
     return p
 
-def font(size, bold=False):
-    candidates = list(FONT_CANDIDATES)
+def require_latin_font():
+    for candidate in LATIN_FONT_CANDIDATES:
+        if Path(candidate).exists():
+            try:
+                ImageFont.truetype(candidate, 24)
+                print(f"Latin font OK: {candidate}")
+                return candidate
+            except Exception:
+                pass
+    raise RuntimeError("No Latin font found. Install fonts-dejavu-core.")
+
+def font(size, bold=False, language="bn"):
+    candidates = list(BENGALI_FONT_CANDIDATES if language == "bn" else LATIN_FONT_CANDIDATES)
     if bold:
         candidates = [p.replace("Regular", "Bold") for p in candidates] + candidates
     for p in candidates:
@@ -332,7 +348,7 @@ def text_layer(scene, t, cfg):
     line_gap=int(size*1.45)
     y=y0-(len(lines)-1)*line_gap//2
     for idx,(s,kind) in enumerate(lines):
-        f=font(size,style in ("hero","bold"))
+        f=font(size,style in ("hero","bold"),kind)
         maxw=w*.88
         wrapped=[]
         for para in s.split("\n"):
@@ -541,6 +557,8 @@ def main():
     cfg=load_config(args.config); OUT.mkdir(exist_ok=True)
     if cfg.get("language", "bn") in ("bn", "both"):
         require_bengali_font()
+    elif cfg.get("language") == "en":
+        require_latin_font()
     with tempfile.TemporaryDirectory(prefix="reel_") as td:
         work=Path(td)
         print("Searching stock footage (Coverr -> Pixabay -> local clips -> generated graphics)...")
