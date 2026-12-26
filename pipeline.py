@@ -116,9 +116,9 @@ if __name__ == "__main__":
     ap.add_argument("--music")
     ap.add_argument("--logo")
     ap.add_argument("--stock", action="store_true", help="Use downloaded stock footage")
-    ap.add_argument("--stock-provider", choices=["pexels", "pixabay", "coverr", "mixkit", "local"],
-                    default="pexels",
-                    help="Pexels requires PEXELS_API_KEY; Pixabay requires PIXABAY_API_KEY; Coverr/Mixkit/local use local MP4s")
+    ap.add_argument("--stock-provider", choices=["auto", "pexels", "pixabay", "coverr", "mixkit", "local", "direct"],
+                    default="auto",
+                    help="auto tries Pexels/Pixabay APIs, local Coverr/Mixkit clips, local MP4s, then STOCK_VIDEO_URLS")
     ai = ap.add_mutually_exclusive_group()
     ai.add_argument("--ai-video", action="store_true", help="One Runway AI clip; billable")
     ai.add_argument("--ai-scenes", action="store_true", help="One Runway clip per scene; multiple billable generations")
