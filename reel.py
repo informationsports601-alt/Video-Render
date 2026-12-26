@@ -233,9 +233,9 @@ def text_layer(scene, t, cfg):
     else: accent_rgb=resolve_palette(palette_value)[2]
     color=(255,255,255,alpha); accent=(*accent_rgb,alpha)
     sizes={"hero":78,"modern":62,"minimal":54,"bold":72}
+    entrance=custom_anim.get("entrance","slide-up" if anim=="slide" else anim)
     size=int(sizes.get(style,62)*(.72+.28*ease)) if anim in ("pop","zoom") or entrance in ("pop","zoom") else sizes.get(style,62)
     distance=float(custom_anim.get("distance",150))
-    entrance=custom_anim.get("entrance","slide-up" if anim=="slide" else anim)
     y0=int(h*.43 + (1-ease)*distance) if entrance in ("slide","slide-up","rise","drop") else int(h*.43)
     if entrance=="drop": y0=int(h*.43-(1-ease)*distance)
     if anim=="zoom" or entrance=="zoom": y0 += int((1-ease)*float(custom_anim.get("zoom_distance",70)))
@@ -274,46 +274,81 @@ def text_layer(scene, t, cfg):
         md.rectangle((0,0,int(w*p),h),fill=255); im.putalpha(ImageChops.multiply(im.getchannel("A"),mask))
     return im
 
-def voice_text(scene,cfg):
+def voice_segments(scene,cfg):
+    """Return language-specific narration so each language uses a suitable neural voice."""
     lang=cfg.get("language","both")
-    keys=[]
-    if lang in ("bn","both"): keys.append(scene.get("voice_bn") or scene.get("bn",""))
-    if lang in ("en","both"): keys.append(scene.get("voice_en") or scene.get("en",""))
-    return " ".join(x for x in keys if x)
+    segments=[]
+    if lang in ("bn","both"):
+        value=scene.get("voice_bn") or scene.get("bn","")
+        if value: segments.append(("bn",value))
+    if lang in ("en","both"):
+        value=scene.get("voice_en") or scene.get("en","")
+        if value: segments.append(("en",value))
+    return segments
 
 async def edge_voice(text,path,voice,rate,volume):
     import edge_tts
     await edge_tts.Communicate(text,voice,rate=rate,volume=volume).save(str(path))
 
 def make_voice(cfg,work):
-    if not cfg.get("voice",{}).get("enabled",True): return None
+    vcfg=cfg.get("voice",{})
+    if not vcfg.get("enabled",True):
+        print("Voiceover disabled in config.")
+        return None
     chunks=[]
-    for i,s in enumerate(cfg["scenes"]):
-        tx=voice_text(s,cfg)
-        if not tx: continue
-        dest=work/f"voice_{i}.mp3"
-        vcfg=cfg.get("voice",{})
-        voice=vcfg.get("voice","bn-BD-NabanitaNeural" if vcfg.get("language","bn")=="bn" else "en-US-JennyNeural")
-        try:
-            asyncio.run(edge_voice(tx,dest,voice,vcfg.get("rate","+0%"),vcfg.get("volume","+0%")))
-            chunks.append((float(s.get("start",0)),dest))
-        except Exception as e:
-            print("Edge voice unavailable:",e)
-            engine=shutil.which("espeak-ng") or shutil.which("espeak")
-            if engine:
-                wav=work/f"voice_{i}.wav"
-                voice_code="bn" if vcfg.get("language","bn")=="bn" else "en"
-                subprocess.run([engine,"-v",voice_code,"-s","145","-w",str(wav),tx],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                if wav.exists(): chunks.append((float(s.get("start",0)),wav))
-    if not chunks: return None
-    # Mix each voice clip at its scene start on a shared timeline.
-    inputs=[]; filters=[]
-    for i,(start,p) in enumerate(chunks):
-        inputs += ["-i",str(p)]
-        delay=int(start*1000); filters.append(f"[{i}:a]adelay={delay}|{delay},volume=1.0[v{i}]")
-    mix="".join(filters)+f";"+ "".join(f"[v{i}]" for i in range(len(chunks)))+f"amix=inputs={len(chunks)}:normalize=0[v]"
+    voices_by_lang={
+        "bn":["bn-BD-NabanitaNeural","bn-BD-PradeepNeural"],
+        "en":["en-US-JennyNeural","en-US-GuyNeural"]
+    }
+    configured=vcfg.get("voice")
+    for i,scene in enumerate(cfg["scenes"]):
+        offset=float(scene.get("start",0))
+        for lang,text in voice_segments(scene,cfg):
+            dest=work/f"voice_{i}_{lang}.mp3"
+            candidates=([configured] if configured and vcfg.get("language",lang)==lang else []) + voices_by_lang[lang]
+            generated=False
+            for voice_name in dict.fromkeys(candidates):
+                try:
+                    asyncio.run(edge_voice(text,dest,voice_name,vcfg.get("rate","+0%"),vcfg.get("volume","+0%")))
+                    if dest.exists() and dest.stat().st_size>1000 and probe_duration(dest)>0.15:
+                        generated=True
+                        print(f"Voiceover OK: scene {i+1}, {lang}, {voice_name}")
+                        break
+                except Exception as e:
+                    print(f"Edge TTS failed ({voice_name}): {e}")
+            if not generated:
+                engine=shutil.which("espeak-ng") or shutil.which("espeak")
+                if engine:
+                    wav=work/f"voice_{i}_{lang}.wav"
+                    p=subprocess.run([engine,"-v",lang,"-s","145","-w",str(wav),text],stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,text=True)
+                    if p.returncode==0 and wav.exists() and wav.stat().st_size>1000 and probe_duration(wav)>0.15:
+                        dest=wav
+                        generated=True
+                        print(f"Voiceover fallback OK: scene {i+1}, {lang}, eSpeak")
+                    else:
+                        print(f"eSpeak {lang} voice unavailable: {(p.stderr or '')[-400:]}")
+                else:
+                    print(f"No local speech engine for {lang}.")
+            if generated:
+                chunks.append((offset,dest))
+                # Bilingual lines are spoken sequentially, not simultaneously.
+                offset += probe_duration(dest)+float(vcfg.get("language_gap",0.18))
+    if not chunks:
+        print("WARNING: No voiceover audio was generated. Rendering continues without narration.")
+        return None
+    inputs=[]
+    filters=[]
+    for i,(start,path) in enumerate(chunks):
+        inputs += ["-i",str(path)]
+        delay=max(0,int(start*1000))
+        filters.append(f"[{i}:a]adelay={delay}|{delay},aresample=44100,volume=1.0[v{i}]")
+    mix=";".join(filters)+";"+"".join(f"[v{i}]" for i in range(len(chunks)))+f"amix=inputs={len(chunks)}:normalize=0:dropout_transition=0,alimiter=limit=0.95[v]"
     out=work/"voice_mix.wav"
-    run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",mix,"-map","[v]","-t",str(cfg["duration"]),str(out)])
+    run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",mix,"-map","[v]","-t",str(cfg["duration"]),"-ar","44100",str(out)])
+    if not out.exists() or out.stat().st_size<1000 or probe_duration(out)<=0.15:
+        print("WARNING: Voiceover mix is invalid; narration will be omitted.")
+        return None
+    print(f"Voiceover mix ready: {len(chunks)} narration segment(s).")
     return out
 
 def make_music(cfg,work):
