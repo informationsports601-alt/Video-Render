@@ -516,17 +516,22 @@ def render_stock(clips,cfg,work,out):
     except Exception as e: print("Stock composition failed; graphics fallback:",e); return False
 
 def overlay_text(video,cfg,work,out):
-    # Render text as transparent PNG sequence and composite on the stock or graphic background.
+    # Per frame: palette/texture tint over stock footage, then animated text on top.
     w,h,fps=cfg["width"],cfg["height"],cfg["fps"]
+    tint_alpha=int(255*float(cfg.get("style_opacity",0.35)))
     raw=work/"overlay.rgba"
     with raw.open("wb") as f:
         for frame in range(int(cfg["duration"]*fps)):
-            t=frame/fps; layer=Image.new("RGBA",(w,h),(0,0,0,0))
+            t=frame/fps
+            layer=gradient_frame(t,w,h,palette=cfg.get("palette","ocean"),texture=cfg.get("texture","grain")).convert("RGBA")
+            layer.putalpha(tint_alpha)
             for s in cfg["scenes"]:
                 if float(s.get("start",0)) <= t < float(s.get("end",0)):
-                    layer=text_layer(s,t,cfg); break
+                    layer.alpha_composite(text_layer(s,t,cfg))
+                    break
             f.write(layer.tobytes())
     run(["ffmpeg","-y","-loglevel","error","-i",str(video),"-f","rawvideo","-pix_fmt","rgba","-s",f"{w}x{h}","-r",str(fps),"-i",str(raw),"-filter_complex","[0:v][1:v]overlay=0:0:shortest=1[v]","-map","[v]","-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(out)])
+
 
 def main():
     ap=argparse.ArgumentParser()
@@ -571,7 +576,7 @@ def main():
                 filters.append("[music_src]anull[music]")
                 labels.append("[music]")
         if labels:
-            fc=";".join(filters)+f";{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=1,alimiter=limit=0.95[a]"
+            fc=";".join(filters)+f";{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=1:normalize=0,alimiter=limit=0.95[a]"
             cmd=["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",fc,"-map","0:v","-map","[a]","-t",str(cfg["duration"]),"-c:v","copy","-c:a","aac","-b:a","192k","-shortest",str(cfg["output"])]
         else:
             cmd=["ffmpeg","-y","-loglevel","error","-i",str(base),"-t",str(cfg["duration"]),"-c:v","copy","-an",str(cfg["output"])]
