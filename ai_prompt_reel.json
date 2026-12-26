@@ -1,0 +1,107 @@
+{
+  "output": "output/ai_prompt_reel.mp4",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "duration": 20,
+  "language": "both",
+  "palette": {
+    "top": "#0B1020",
+    "bottom": "#1B3A5C",
+    "glow": "#7FD8FF"
+  },
+  "texture": {
+    "layers": ["grain", "grid", "glow"],
+    "density": 40,
+    "opacity": 60,
+    "speed": 1.0,
+    "scale": 1.0,
+    "grain_amount": 2.5,
+    "grid_spacing": 64,
+    "line_opacity": 18
+  },
+  "voice": {
+    "enabled": true,
+    "language": "bn",
+    "rate": "+0%",
+    "volume": "+0%"
+  },
+  "music": {
+    "enabled": true,
+    "style": "cinematic",
+    "volume": 0.18
+  },
+  "sfx": {
+    "enabled": true,
+    "volume": 0.55
+  },
+  "stock_queries": [],
+  "local_stock_dir": "assets/stock",
+  "scenes": [
+    {
+      "start": 0,
+      "end": 3,
+      "bn": "আপনার AI উত্তর কেন বিরক্তিকর?",
+      "en": "YOUR AI ANSWERS ARE BORING?",
+      "voice_bn": "আপনার AI উত্তর কেন বিরক্তিকর?",
+      "voice_en": "Your AI answers are boring?",
+      "animation": {
+        "type": "custom",
+        "entrance": "zoom",
+        "duration": 0.85,
+        "delay": 0.05,
+        "exit_duration": 0.45,
+        "distance": 180,
+        "zoom_distance": 95
+      },
+      "style": "hero",
+      "palette": "sunset",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 3,
+      "end": 7,
+      "bn": "ট্রিক #১: একটা ভূমিকা দিন",
+      "en": "TRICK #1: GIVE IT A ROLE",
+      "voice_bn": "ট্রিক নম্বর এক: একটা ভূমিকা দিন। যেমন, সিনিয়র এডিটর হিসেবে কাজ করো।",
+      "voice_en": "Trick one: give it a role. Act as a senior editor.",
+      "animation": "glitch",
+      "style": "bold",
+      "sfx": "hit"
+    },
+    {
+      "start": 7,
+      "end": 11,
+      "bn": "ট্রিক #২: ফরম্যাট ঠিক করুন",
+      "en": "TRICK #2: SET THE FORMAT",
+      "voice_bn": "ট্রিক নম্বর দুই: ফরম্যাট ঠিক করুন। যেমন, তিনটি বুলেট পয়েন্টে উত্তর দাও।",
+      "voice_en": "Trick two: set the format. Answer in three bullet points.",
+      "animation": "slide",
+      "style": "modern",
+      "palette": "emerald",
+      "sfx": "whoosh"
+    },
+    {
+      "start": 11,
+      "end": 15,
+      "bn": "ট্রিক #৩: প্রেক্ষাপট দিন",
+      "en": "TRICK #3: ADD CONTEXT",
+      "voice_bn": "ট্রিক নম্বর তিন: প্রেক্ষাপট দিন। যেমন, আমার শ্রোতারা নতুনদের।",
+      "voice_en": "Trick three: add context. My audience is beginners.",
+      "animation": "glitch",
+      "style": "bold",
+      "sfx": "hit"
+    },
+    {
+      "start": 15,
+      "end": 20,
+      "bn": "এটি সেভ করুন, আর প্রতিদিন AI টিপসের জন্য ফলো করুন",
+      "en": "SAVE THIS. FOLLOW FOR DAILY AI TIPS",
+      "voice_bn": "এটি সেভ করুন, আর প্রতিদিন AI টিপসের জন্য ফলো করুন।",
+      "voice_en": "Save this, and follow for daily AI tips.",
+      "animation": "bounce",
+      "style": "hero",
+      "sfx": "hit"
+    }
+  ]
+}
