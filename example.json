@@ -4,12 +4,35 @@
   "height": 1920,
   "fps": 30,
   "duration": 20,
-  "language": "both",
-  "palette": {"top":"#24103A","bottom":"#8D315C","glow":"#FFC078"},
-  "texture": {"layers":["grain","bokeh","rings","waves","vignette"],"density":52,"opacity":72,"speed":1.2,"scale":1.1,"grain_amount":3.2,"ring_count":4,"ring_speed":82,"wave_count":6},
+  "language": "bn",
+  "palette": {
+    "top": "#24103A",
+    "bottom": "#8D315C",
+    "glow": "#FFC078"
+  },
+  "texture": {
+    "layers": [
+      "grain",
+      "bokeh",
+      "rings",
+      "waves",
+      "vignette"
+    ],
+    "density": 52,
+    "opacity": 72,
+    "speed": 1.2,
+    "scale": 1.1,
+    "grain_amount": 3.2,
+    "ring_count": 4,
+    "ring_speed": 82,
+    "wave_count": 6
+  },
   "voice": {
     "enabled": true,
-    "language": "bn",
+    "voices": {
+      "bn": "bn-BD-NabanitaNeural",
+      "en": "en-US-JennyNeural"
+    },
     "rate": "+0%",
     "volume": "+0%"
   },
@@ -36,7 +59,15 @@
       "en": "WHERE WILL YOU GO NEXT?",
       "voice_bn": "আপনার পরের ভ্রমণ কোথায়?",
       "voice_en": "Where will you go next?",
-      "animation": {"type":"custom","entrance":"zoom","duration":0.85,"delay":0.05,"exit_duration":0.45,"distance":180,"zoom_distance":95},
+      "animation": {
+        "type": "custom",
+        "entrance": "zoom",
+        "duration": 0.85,
+        "delay": 0.05,
+        "exit_duration": 0.45,
+        "distance": 180,
+        "zoom_distance": 95
+      },
       "style": "hero",
       "palette": "sunset",
       "sfx": "whoosh"
@@ -75,5 +106,9 @@
       "style": "hero",
       "sfx": "hit"
     }
-  ]
+  ],
+  "transitions": {
+    "type": "fade",
+    "duration": 0.35
+  }
 }
