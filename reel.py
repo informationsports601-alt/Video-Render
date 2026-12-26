@@ -42,43 +42,7 @@ def load_config(path):
 def stock_search(query, cfg):
     headers = {}
     pix_key = os.getenv("PIXABAY_API_KEY","")
-    pex_key = os.getenv("PEXELS_API_KEY","")
-    if pix_key:
-        try:
-            data = requests.get("https://pixabay.com/api/", params={"key":pix_key,"q":query,"video_type":"film","per_page":8,"safesearch":"true"}, timeout=12).json()
-            for hit in data.get("hits",[]):
-                videos = hit.get("videos",{})
-                item = videos.get("large") or videos.get("medium") or videos.get("small")
-                if item and item.get("url"): return item["url"]
-        except Exception as e: print("Pixabay lookup:", e)
-    if pex_key:
-        try:
-            data = requests.get("https://api.pexels.com/videos/search", params={"query":query,"per_page":8,"orientation":"portrait"}, headers={"Authorization":pex_key}, timeout=12).json()
-            for hit in data.get("videos",[]):
-                files = sorted(hit.get("video_files",[]), key=lambda x:x.get("width",0), reverse=True)
-                if files and files[0].get("link"): return files[0]["link"]
-        except Exception as e: print("Pexels lookup:", e)
-    return None
 
-def fetch_stock(cfg, work):
-    clips=[]
-    local=Path(cfg.get("local_stock_dir","assets/stock"))
-    if not local.is_absolute(): local=ROOT/local
-    if local.exists():
-        clips += [p for p in local.rglob("*") if p.suffix.lower() in (".mp4",".mov",".m4v",".webm")]
-    queries=cfg.get("stock_queries",[])
-    for q in queries:
-        url=stock_search(q,cfg)
-        if not url: continue
-        dest=work/(f"stock_{len(clips)}.mp4")
-        try:
-            with requests.get(url,stream=True,timeout=35) as r:
-                r.raise_for_status()
-                with dest.open("wb") as f:
-                    for chunk in r.iter_content(1024*512):
-                        if chunk: f.write(chunk)
-            if dest.stat().st_size>100_000: clips.append(dest)
-        except Exception as e: print("Stock download failed:",e)
     return clips
 
 def probe_duration(path):
@@ -437,7 +401,7 @@ def main():
     cfg=load_config(args.config); OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="reel_") as td:
         work=Path(td)
-        print("Searching stock footage (Pixabay -> Pexels -> generated graphics)...")
+        print("Searching stock footage (Pixabay -> generated graphics)...")
         stock=prepare_stock(fetch_stock(cfg,work),cfg,work)
         base=work/"base.mp4"
         if stock and render_stock(stock,cfg,work,base):
