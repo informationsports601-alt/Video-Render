@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      config:
+        description: "Path to the Reel JSON config"
+        required: true
+        default: "reel_bn.json"
+        type: string
 
 permissions:
   contents: read
@@ -14,32 +20,54 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install FFmpeg and fonts
+      - name: Install FFmpeg and Bangla fonts
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-noto-core
+          sudo apt-get install -y ffmpeg fonts-noto-core fonts-freefont-ttf
+          fc-list :lang=bn family | grep -qi "Noto Sans Bengali\|FreeSans" || {
+            echo "No Bangla-capable font is installed."
+            exit 1
+          }
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+      - name: Select render config
+        id: config
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            CONFIG="${{ inputs.config }}"
+          else
+            CONFIG="reel_bn.json"
+          fi
+          test -f "$CONFIG"
+          OUTPUT="$(python -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["output"])' "$CONFIG")"
+          echo "config=$CONFIG" >> "$GITHUB_OUTPUT"
+          echo "output=$OUTPUT" >> "$GITHUB_OUTPUT"
       - name: Render configured reel
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           set -euo pipefail
-          python reel.py --config example.json
+          python reel.py --config "${{ steps.config.outputs.config }}"
       - name: Validate rendered MP4
+        env:
+          OUTPUT: ${{ steps.config.outputs.output }}
         run: |
-          test -s output/reel.mp4
-          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 output/reel.mp4
+          set -euo pipefail
+          test -s "$OUTPUT"
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration -of json "$OUTPUT"
       - name: Upload rendered video
         uses: actions/upload-artifact@v4
         with:
           name: video-render-output
-          path: output/reel.mp4
+          path: ${{ steps.config.outputs.output }}
           if-no-files-found: error
           retention-days: 7
