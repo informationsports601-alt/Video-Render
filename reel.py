@@ -156,7 +156,7 @@ def text_layer(scene, t, cfg):
         f=font(size,style in ("hero","bold"))
         maxw=w*.88
         wrapped=[]
-        for para in s.split("\\n"):
+        for para in s.split("\n"):
             words=para.split(" "); cur=""
             for word in words:
                 test=(cur+" "+word).strip()
