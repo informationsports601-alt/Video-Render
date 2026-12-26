@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Stock-first vertical reel renderer with animated-graphics fallback."""
+import argparse, asyncio, json, math, os, random, shutil, subprocess, sys, tempfile, textwrap
+from pathlib import Path
+import numpy as np
+import requests
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "output"
+W, H, FPS = 1080, 1920, 30
+BG = (7, 15, 34)
+FONT_CANDIDATES = [
+ "/usr/share/fonts/truetype/noto/NotoSansBengali-Regular.ttf",
+ "/usr/share/fonts/truetype/noto/NotoSansBengaliUI-Regular.ttf",
+ "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+ "/usr/share/fonts/truetype/freefont/FreeSans.ttf"
+]
+
+def run(cmd):
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if p.returncode: raise RuntimeError(p.stderr[-2500:])
+    return p
+
+def font(size, bold=False):
+    candidates = list(FONT_CANDIDATES)
+    if bold:
+        candidates = [p.replace("Regular", "Bold") for p in candidates] + candidates
+    for p in candidates:
+        if Path(p).exists():
+            try: return ImageFont.truetype(p, size)
+            except Exception: pass
+    return ImageFont.load_default()
+
+def load_config(path):
+    cfg = json.loads(Path(path).read_text(encoding="utf-8"))
+    cfg.setdefault("width",1080); cfg.setdefault("height",1920); cfg.setdefault("fps",30)
+    cfg.setdefault("duration",20); cfg.setdefault("language","both")
+    cfg.setdefault("scenes",[]); cfg.setdefault("stock_queries",[])
+    return cfg
+
+def stock_search(query, cfg):
+    headers = {}
+    pix_key = os.getenv("PIXABAY_API_KEY","")
+    pex_key = os.getenv("PEXELS_API_KEY","")
+    if pix_key:
+        try:
+            data = requests.get("https://pixabay.com/api/", params={"key":pix_key,"q":query,"video_type":"film","per_page":8,"safesearch":"true"}, timeout=12).json()
+            for hit in data.get("hits",[]):
+                videos = hit.get("videos",{})
+                item = videos.get("large") or videos.get("medium") or videos.get("small")
+                if item and item.get("url"): return item["url"]
+        except Exception as e: print("Pixabay lookup:", e)
+    if pex_key:
+        try:
+            data = requests.get("https://api.pexels.com/videos/search", params={"query":query,"per_page":8,"orientation":"portrait"}, headers={"Authorization":pex_key}, timeout=12).json()
+            for hit in data.get("videos",[]):
+                files = sorted(hit.get("video_files",[]), key=lambda x:x.get("width",0), reverse=True)
+                if files and files[0].get("link"): return files[0]["link"]
+        except Exception as e: print("Pexels lookup:", e)
+    return None
+
+def fetch_stock(cfg, work):
+    clips=[]
+    local=Path(cfg.get("local_stock_dir","assets/stock"))
+    if not local.is_absolute(): local=ROOT/local
+    if local.exists():
+        clips += [p for p in local.rglob("*") if p.suffix.lower() in (".mp4",".mov",".m4v",".webm")]
+    queries=cfg.get("stock_queries",[])
+    for q in queries:
+        url=stock_search(q,cfg)
+        if not url: continue
+        dest=work/(f"stock_{len(clips)}.mp4")
+        try:
+            with requests.get(url,stream=True,timeout=35) as r:
+                r.raise_for_status()
+                with dest.open("wb") as f:
+                    for chunk in r.iter_content(1024*512):
+                        if chunk: f.write(chunk)
+            if dest.stat().st_size>100_000: clips.append(dest)
+        except Exception as e: print("Stock download failed:",e)
+    return clips
+
+def probe_duration(path):
+    try:
+        out=run(["ffprobe","-v","error","-show_entries","format=duration","-of","default=nw=1:nk=1",str(path)]).stdout.strip()
+        return max(0.1,float(out))
+    except Exception: return 5.0
+
+def prepare_stock(clips, cfg, work):
+    prepared=[]
+    w,h=cfg["width"],cfg["height"]
+    for i,clip in enumerate(clips):
+        dest=work/f"clip_{i:03}.mp4"
+        try:
+            run(["ffmpeg","-y","-loglevel","error","-stream_loop","-1","-i",str(clip),"-t",str(cfg["duration"]),
+                 "-vf",f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={cfg['fps']},setsar=1",
+                 "-an","-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p",str(dest)])
+            prepared.append(dest)
+        except Exception as e: print("Clip skipped:",clip,e)
+    return prepared
+
+def gradient_frame(t, w, h, seed=1):
+    y,x=np.mgrid[0:h,0:w].astype(np.float32)
+    p=(y/h)[...,None]
+    top=np.array([9,20,48],np.float32); bot=np.array([34,70,105],np.float32)
+    a=top*(1-p)+bot*p
+    for i in range(4):
+        cx=w*(.18+.22*i)+math.sin(t*.55+i)*w*.12
+        cy=h*(.18+.19*i)+math.cos(t*.4+i)*h*.1
+        r=(x-cx)**2+(y-cy)**2
+        glow=np.exp(-r/(2*(w*.34)**2))[...,None]
+        a += glow*np.array([22,38,62],np.float32)
+    a=np.clip(a,0,255).astype(np.uint8)
+    im=Image.fromarray(a,"RGB").convert("RGBA")
+    d=ImageDraw.Draw(im,"RGBA")
+    for i in range(28):
+        px=(i*173+int(t*(24+i%5)*3))%w
+        py=(i*311-int(t*(30+i%7)*2))%h
+        rr=2+i%4
+        d.ellipse((px-rr,py-rr,px+rr,py+rr),fill=(190,225,255,65))
+    # animated rings
+    for i in range(3):
+        r=int((t*70+i*170)%(w*.8))
+        d.ellipse((w/2-r,h*.48-r,w/2+r,h*.48+r),outline=(120,190,255,28),width=3)
+    return im
+
+def text_layer(scene, t, cfg):
+    w,h=cfg["width"],cfg["height"]
+    im=Image.new("RGBA",(w,h),(0,0,0,0)); d=ImageDraw.Draw(im)
+    lang=cfg.get("language","both")
+    lines=[]
+    if lang in ("bn","both") and scene.get("bn"): lines.append((scene["bn"],"bn"))
+    if lang in ("en","both") and scene.get("en"): lines.append((scene["en"],"en"))
+    anim=scene.get("animation","fade")
+    start=float(scene.get("start",0)); dur=max(.1,float(scene.get("end",start+3))-start)
+    p=max(0,min(1,(t-start)/min(.7,dur*.35)))
+    ease=1-(1-p)**3
+    alpha=int(255*min(1,p*3))
+    if anim=="fade": alpha=int(255*p)
+    elif anim=="slide": pass
+    elif anim=="pop": pass
+    elif anim=="bounce": pass
+    elif anim=="wipe": pass
+    elif anim=="typewriter": pass
+    style=scene.get("style","modern")
+    color=(255,255,255,alpha); accent=(255,196,92,alpha)
+    sizes={"hero":78,"modern":62,"minimal":54,"bold":72}
+    size=int(sizes.get(style,62)*(.82+.18*ease)) if anim=="pop" else sizes.get(style,62)
+    y0=int(h*.43 + (1-ease)*150) if anim=="slide" else int(h*.43)
+    if anim=="bounce": y0=int(h*.43-(1-ease)*math.sin(ease*math.pi)*130)
+    line_gap=int(size*1.45)
+    y=y0-(len(lines)-1)*line_gap//2
+    for idx,(s,kind) in enumerate(lines):
+        f=font(size,style in ("hero","bold"))
+        maxw=w*.88
+        wrapped=[]
+        for para in s.split("\\n"):
+            words=para.split(" "); cur=""
+            for word in words:
+                test=(cur+" "+word).strip()
+                if d.textbbox((0,0),test,font=f)[2] <= maxw: cur=test
+                elif cur: wrapped.append(cur); cur=word
+                else: wrapped.append(word); cur=""
+            if cur: wrapped.append(cur)
+        for line in wrapped:
+            shown=line
+            if anim=="typewriter":
+                count=max(0,min(len(line),int(len(line)*p))); shown=line[:count]
+            box=d.textbbox((0,0),shown,font=f,stroke_width=3)
+            tw=box[2]-box[0]; x=(w-tw)//2
+            if anim=="slide": x += int((1-ease)*w*.3)
+            if anim=="wipe":
+                # Clip reveal grows from the center.
+                pass
+            fill=accent if (idx==0 and len(lines)>1) else color
+            d.text((x,y),shown,font=f,fill=fill,stroke_width=3,stroke_fill=(0,0,0,int(alpha*.72)))
+            y += int(size*1.2)
+        y += int(size*.2)
+    if anim=="wipe":
+        mask=Image.new("L",(w,h),0); md=ImageDraw.Draw(mask)
+        md.rectangle((0,0,int(w*p),h),fill=255); im.putalpha(ImageChops.multiply(im.getchannel("A"),mask))
+    return im
+
+def voice_text(scene,cfg):
+    lang=cfg.get("language","both")
+    keys=[]
+    if lang in ("bn","both"): keys.append(scene.get("voice_bn") or scene.get("bn",""))
+    if lang in ("en","both"): keys.append(scene.get("voice_en") or scene.get("en",""))
+    return " ".join(x for x in keys if x)
+
+async def edge_voice(text,path,voice,rate,volume):
+    import edge_tts
+    await edge_tts.Communicate(text,voice,rate=rate,volume=volume).save(str(path))
+
+def make_voice(cfg,work):
+    if not cfg.get("voice",{}).get("enabled",True): return None
+    chunks=[]
+    for i,s in enumerate(cfg["scenes"]):
+        tx=voice_text(s,cfg)
+        if not tx: continue
+        dest=work/f"voice_{i}.mp3"
+        vcfg=cfg.get("voice",{})
+        voice=vcfg.get("voice","bn-BD-NabanitaNeural" if vcfg.get("language","bn")=="bn" else "en-US-JennyNeural")
+        try:
+            asyncio.run(edge_voice(tx,dest,voice,vcfg.get("rate","+0%"),vcfg.get("volume","+0%")))
+            chunks.append((float(s.get("start",0)),dest))
+        except Exception as e:
+            print("Edge voice unavailable:",e)
+            engine=shutil.which("espeak-ng") or shutil.which("espeak")
+            if engine:
+                wav=work/f"voice_{i}.wav"
+                voice_code="bn" if vcfg.get("language","bn")=="bn" else "en"
+                subprocess.run([engine,"-v",voice_code,"-s","145","-w",str(wav),tx],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                if wav.exists(): chunks.append((float(s.get("start",0)),wav))
+    if not chunks: return None
+    # Mix each voice clip at its scene start on a shared timeline.
+    inputs=[]; filters=[]
+    for i,(start,p) in enumerate(chunks):
+        inputs += ["-i",str(p)]
+        delay=int(start*1000); filters.append(f"[{i}:a]adelay={delay}|{delay},volume=1.0[v{i}]")
+    mix="".join(filters)+f";"+ "".join(f"[v{i}]" for i in range(len(chunks)))+f"amix=inputs={len(chunks)}:normalize=0[v]"
+    out=work/"voice_mix.wav"
+    run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",mix,"-map","[v]","-t",str(cfg["duration"]),str(out)])
+    return out
+
+def make_music(cfg,work):
+    if not cfg.get("music",{}).get("enabled",True): return None
+    sr=44100; n=int(sr*cfg["duration"]); t=np.arange(n)/sr
+    style=cfg.get("music",{}).get("style","cinematic")
+    freqs=[110,164.81,220] if style=="cinematic" else [130.81,196,261.63]
+    music=sum(np.sin(2*np.pi*f*t) for f in freqs)/len(freqs)
+    pulse=(.72+.28*np.sin(2*np.pi*.5*t)) if style!="ambient" else np.ones(n)
+    music=music*pulse*.15
+    # soft percussion pulse
+    for sec in np.arange(0,cfg["duration"],.5):
+        i=int(sec*sr); m=min(int(.12*sr),n-i)
+        if m>0: music[i:i+m] += .12*np.sin(2*np.pi*np.linspace(70,25,m))*np.exp(-np.linspace(0,7,m))
+    path=work/"music.wav"
+    pcm=(np.clip(music,-.95,.95)*32767).astype(np.int16)
+    import wave
+    with wave.open(str(path),"wb") as f:
+        f.setnchannels(1);f.setsampwidth(2);f.setframerate(sr);f.writeframes(pcm.tobytes())
+    return path
+
+def make_sfx(cfg,work):
+    if not cfg.get("sfx",{}).get("enabled",True): return None
+    sr=44100; n=int(sr*cfg["duration"]); audio=np.zeros(n,np.float32); rng=np.random.default_rng(22)
+    for scene in cfg["scenes"]:
+        typ=scene.get("sfx","whoosh"); start=float(scene.get("start",0)); i=int(start*sr)
+        length=min(int(.55*sr),n-i)
+        if length<=0: continue
+        t=np.arange(length)/sr
+        if typ=="hit": sig=np.sin(2*np.pi*(90-55*t)*t)*np.exp(-t*10)
+        else: sig=rng.normal(0,1,length)*np.sin(np.pi*np.arange(length)/length)**2
+        audio[i:i+length] += sig.astype(np.float32)*(.34 if typ=="hit" else .12)
+    path=work/"sfx.wav"
+    import wave
+    pcm=(np.clip(audio,-1,1)*32767).astype(np.int16)
+    with wave.open(str(path),"wb") as f:
+        f.setnchannels(1);f.setsampwidth(2);f.setframerate(sr);f.writeframes(pcm.tobytes())
+    return path
+
+def render_graphics(cfg,work,out):
+    w,h,fps=cfg["width"],cfg["height"],cfg["fps"]
+    raw=work/"graphics.rgb"
+    with raw.open("wb") as f:
+        for frame in range(int(cfg["duration"]*fps)):
+            t=frame/fps; im=gradient_frame(t,w,h)
+            for s in cfg["scenes"]:
+                if float(s.get("start",0)) <= t < float(s.get("end",0)):
+                    overlay=text_layer(s,t,cfg); im.alpha_composite(overlay); break
+            f.write(im.convert("RGB").tobytes())
+    run(["ffmpeg","-y","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24","-s",f"{w}x{h}","-r",str(fps),"-i",str(raw),"-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(out)])
+
+def render_stock(clips,cfg,work,out):
+    # Make a full-length background from real clips, then overlay generated graphics/text.
+    inputs=[]
+    for p in clips: inputs += ["-i",str(p)]
+    if not inputs: return False
+    w,h=cfg["width"],cfg["height"]
+    filt=[]
+    for i in range(len(clips)):
+        filt.append(f"[{i}:v]trim=duration={cfg['duration']},setpts=PTS-STARTPTS,scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={cfg['fps']}[v{i}]")
+    filt.append("".join(f"[v{i}]" for i in range(len(clips)))+f"concat=n={len(clips)}:v=1:a=0,trim=duration={cfg['duration']}[v]")
+    try:
+        run(["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",";".join(filt),"-map","[v]","-an","-c:v","libx264","-preset","veryfast","-crf","21","-pix_fmt","yuv420p",str(out)])
+        return True
+    except Exception as e: print("Stock composition failed; graphics fallback:",e); return False
+
+def overlay_text(video,cfg,work,out):
+    # Render text as transparent PNG sequence and composite on the stock or graphic background.
+    w,h,fps=cfg["width"],cfg["height"],cfg["fps"]
+    raw=work/"overlay.rgba"
+    with raw.open("wb") as f:
+        for frame in range(int(cfg["duration"]*fps)):
+            t=frame/fps; layer=Image.new("RGBA",(w,h),(0,0,0,0))
+            for s in cfg["scenes"]:
+                if float(s.get("start",0)) <= t < float(s.get("end",0)):
+                    layer=text_layer(s,t,cfg); break
+            f.write(layer.tobytes())
+    run(["ffmpeg","-y","-loglevel","error","-i",str(video),"-f","rawvideo","-pix_fmt","rgba","-s",f"{w}x{h}","-r",str(fps),"-i",str(raw),"-filter_complex","[0:v][1:v]overlay=0:0:shortest=1[v]","-map","[v]","-an","-c:v","libx264","-preset","veryfast","-crf","19","-pix_fmt","yuv420p",str(out)])
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("--config",default="example.json")
+    args=ap.parse_args()
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"): raise SystemExit("Install FFmpeg and ffprobe first.")
+    cfg=load_config(args.config); OUT.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="reel_") as td:
+        work=Path(td)
+        print("Searching stock footage (Pixabay -> Pexels -> generated graphics)...")
+        stock=prepare_stock(fetch_stock(cfg,work),cfg,work)
+        base=work/"base.mp4"
+        if stock and render_stock(stock,cfg,work,base):
+            print(f"Using {len(stock)} stock clip(s).")
+            overlay=work/"overlayed.mp4"; overlay_text(base,cfg,work,overlay); base=overlay
+        else:
+            print("No usable stock footage. Rendering animated motion graphics fallback.")
+            render_graphics(cfg,work,base)
+        voice=make_voice(cfg,work); music=make_music(cfg,work); sfx=make_sfx(cfg,work)
+        inputs=["-i",str(base)]; filters=[]; labels=[]
+        for name,path,vol in [("voice",voice,1.0),("music",music,cfg.get("music",{}).get("volume",.18)),("sfx",sfx,cfg.get("sfx",{}).get("volume",.55))]:
+            if path:
+                idx=len(inputs)//2; inputs += ["-i",str(path)]
+                filters.append(f"[{idx}:a]volume={vol}[{name}]"); labels.append(f"[{name}]")
+        if labels:
+            fc=";".join(filters)+f";{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=1[a]"
+            cmd=["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",fc,"-map","0:v","-map","[a]","-t",str(cfg["duration"]),"-c:v","copy","-c:a","aac","-b:a","192k","-shortest",str(cfg["output"])]
+        else:
+            cmd=["ffmpeg","-y","-loglevel","error","-i",str(base),"-t",str(cfg["duration"]),"-c:v","copy","-an",str(cfg["output"])]
+        Path(cfg["output"]).parent.mkdir(parents=True,exist_ok=True); run(cmd)
+        print("DONE:",cfg["output"])
+
+if __name__=="__main__":
+    try: main()
+    except Exception as e:
+        print("RENDER FAILED:",e,file=sys.stderr); raise

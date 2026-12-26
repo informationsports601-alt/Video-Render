@@ -1,35 +1,41 @@
-# ShohorFly Studio Pro — Video-Render
+# Video Render Studio
 
-This repository is the ShohorFly travel-Reel workspace. Core files:
+A configurable vertical-video renderer that prefers real stock footage and automatically falls back to animated motion graphics when footage is unavailable.
 
-- `ShohorFly_Studio_Pro.txt` — brand role, retention-first editing standards, natural bilingual voice and output checklist.
-- `TASK.md` — production brief for the Santorini 15–20 second Reel.
-- `README.md` — setup and workflow notes.
-- `assets/stock/sources.json` — stock-footage provenance manifest (starts empty).
+## Features
+- Pixabay first, then Pexels (optional API key); safe animated graphics fallback if no clips are found.
+- Bangla and English captions with Noto font discovery, text wrapping, outlines and multiple animation styles (fade, slide, pop, typewriter, wipe, bounce).
+- Optional Bangla/English voiceover through Edge TTS; local eSpeak fallback where installed.
+- Original background music and generated whoosh, hit, riser and click SFX. No copyrighted track is bundled.
+- FFmpeg H.264/AAC output, 9:16 by default, configurable duration/FPS/resolution.
+- 4K export helper upscales the finished master to 2160x3840.
 
-## Visual source policy — PIXABAY ONLY
+## Quick start
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+# Install FFmpeg on your OS and ensure ffmpeg + ffprobe are on PATH.
+cp .env.example .env
+# Add PIXABAY_API_KEY (recommended) and/or PEXELS_API_KEY to .env.
+python reel.py --config example.json
+python render4k.py output/reel.mp4 output/reel_4k.mp4
+```
 
-Use licensed VIDEO footage from Pixabay and its official video CDN hosts only. If Pixabay has no suitable video, create a fully animated motion-graphics video with FFmpeg. **Do not use photos, still images or image slideshows as fallback.**
+On Windows use `.venv\\Scripts\\activate`. API keys are read from environment variables; never commit real keys.
 
-## Voiceover and text
+## Configure
+Edit `example.json`: title, language, duration, stock search queries, scene text, animation, voice, music and output. Use `language: "both"` to render Bangla and English lines together. For a custom job, copy the example and pass its path to `--config`.
 
-Every Reel must include **natural Bangla + English voiceover**, blended conversationally in Banglish/code-switching—not robotic or word-for-word translation. Use clear Bangladeshi Bangla pronunciation and idiomatic English. If one TTS voice cannot handle both languages naturally, use compatible voice segments with consistent tone and seamless transitions.
+## Stock fallback behavior
+1. Pixabay API (requires `PIXABAY_API_KEY`).
+2. Pexels API (requires `PEXELS_API_KEY`).
+3. Generated animated gradient / particles / geometric shapes. Rendering continues even when the network or APIs are unavailable.
 
-On-screen text must include **both Bangla script and English**, be short, idiomatic, readable and synchronized with the narration. Save the exact narration script and generated audio as project assets. Mix/render with FFmpeg and keep narration clear above music/SFX. If a suitable bilingual TTS voice is unavailable, report the precise setup blocker; never claim audio was generated when it was not.
+Mixkit and Coverr do not provide a general-purpose public search API suitable for unattended downloading; this renderer does not scrape them. Add licensed local clips in `assets/stock/` and set `local_stock_dir` in the config to use them.
 
-## Setup
+## Voice
+Edge TTS is optional (`pip install edge-tts`) and needs internet. If unavailable, the renderer tries `espeak-ng`/ `espeak`; otherwise it creates a silent voice track and logs a clear warning. Voice text is taken only from the supplied scene copy; no facts or dialogue are invented.
 
-1. Provide network access to `pixabay.com` and the official video CDN hosts returned by Pixabay.
-2. Configure `PIXABAY_API_KEY` as an environment secret. Never commit secrets.
-3. Ensure FFmpeg and ffprobe are installed. Configure a Bangla- and English-capable TTS voice/engine for natural bilingual narration.
-
-## Run
-
-Open the repository in your coding agent and run the instructions in `TASK.md`.
-
-## Expected output
-
-- `outputs/santorini_reel_final.mp4` — final rendered video (do not commit large generated media unless explicitly requested).
-- `assets/stock/downloads/` — downloaded licensed Pixabay video clips, if available.
-- `assets/stock/sources.json` — source/license manifest or local animation-fallback record.
-- Narration script and bilingual Bangla-English voiceover audio assets.
+## Output
+MP4s are written to `output/` and are not committed to Git. Check the license and usage terms for every downloaded stock clip before publishing.
