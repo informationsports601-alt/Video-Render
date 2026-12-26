@@ -550,12 +550,25 @@ def main():
             render_graphics(cfg,work,base)
         voice=make_voice(cfg,work); music=make_music(cfg,work); sfx=make_sfx(cfg,work)
         inputs=["-i",str(base)]; filters=[]; labels=[]
+        music_input=None
         for name,path,vol in [("voice",voice,1.0),("music",music,cfg.get("music",{}).get("volume",.18)),("sfx",sfx,cfg.get("sfx",{}).get("volume",.55))]:
             if path:
                 idx=len(inputs)//2; inputs += ["-i",str(path)]
-                filters.append(f"[{idx}:a]volume={vol}[{name}]"); labels.append(f"[{name}]")
+                if name=="music":
+                    filters.append(f"[{idx}:a]volume={vol}[music_src]")
+                    music_input=idx
+                else:
+                    filters.append(f"[{idx}:a]volume={vol}[{name}]")
+                    labels.append(f"[{name}]")
+        if music_input is not None:
+            if voice is not None:
+                filters.append("[music_src][voice]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=350:makeup=1[music_ducked]")
+                labels.append("[music_ducked]")
+            else:
+                filters.append("[music_src]anull[music]")
+                labels.append("[music]")
         if labels:
-            fc=";".join(filters)+f";{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=1[a]"
+            fc=";".join(filters)+f";{''.join(labels)}amix=inputs={len(labels)}:duration=longest:dropout_transition=1,alimiter=limit=0.95[a]"
             cmd=["ffmpeg","-y","-loglevel","error",*inputs,"-filter_complex",fc,"-map","0:v","-map","[a]","-t",str(cfg["duration"]),"-c:v","copy","-c:a","aac","-b:a","192k","-shortest",str(cfg["output"])]
         else:
             cmd=["ffmpeg","-y","-loglevel","error","-i",str(base),"-t",str(cfg["duration"]),"-c:v","copy","-an",str(cfg["output"])]
