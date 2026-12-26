@@ -39,10 +39,14 @@ jobs:
           pip install -r requirements.txt
       - name: Select render config
         id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_CONFIG: ${{ inputs.config }}
         shell: bash
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            CONFIG="${{ inputs.config }}"
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            CONFIG="$INPUT_CONFIG"
           else
             CONFIG="reel_bn.json"
           fi
@@ -52,18 +56,22 @@ jobs:
           echo "output=$OUTPUT" >> "$GITHUB_OUTPUT"
       - name: Render configured reel
         env:
+          CONFIG: ${{ steps.config.outputs.config }}
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: |
           set -euo pipefail
-          python reel.py --config "${{ steps.config.outputs.config }}"
+          python reel.py --config "$CONFIG"
       - name: Validate rendered MP4
         env:
           OUTPUT: ${{ steps.config.outputs.output }}
         run: |
           set -euo pipefail
           test -s "$OUTPUT"
+          echo "Checking video stream:"
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height,r_frame_rate -show_entries format=duration -of json "$OUTPUT"
+          echo "Checking audio stream:"
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name,sample_rate,channels -of json "$OUTPUT" | grep -q '"codec_name"'
       - name: Upload rendered video
         uses: actions/upload-artifact@v4
         with:
