@@ -9,7 +9,7 @@ def script_to_reel(script: str, output: str, size: str = "9:16",
     # Treat long/multiline input as script text, not as a filesystem path.
     # Path.is_file() can raise OSError (ENAMETOOLONG) for natural-language scripts.
     text = script
-    if "\\n" not in script and len(script) < 240:
+    if "\n" not in script and len(script) < 240:
         script_path = Path(script)
         try:
             if script_path.is_file():
